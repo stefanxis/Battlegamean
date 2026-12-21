@@ -16,6 +16,7 @@ export class BodySet {
     this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3);
     this.r = new Float32Array(n * 3); this.w = new Float32Array(n * 3);
     this.s = new Float32Array(n * 3);
+    this.o = new Float32Array(n * 3); this.s0 = new Float32Array(n * 3); this.rs = new Float32Array(n * 3); this.ps = new Float32Array(n * 3); this.rew = []; this.onRestore = null;
     this.state = new Uint8Array(n); // 0 static 1 falling 2 rubble 3 gone
     this.age = new Float32Array(n);
     this.active = []; this.rubble = [];
@@ -26,6 +27,7 @@ export class BodySet {
     const k = i * 3; this.p[k] = x; this.p[k + 1] = y; this.p[k + 2] = z;
     this.r[k] = rx; this.r[k + 1] = ry; this.r[k + 2] = rz;
     this.s[k] = sx; this.s[k + 1] = sy; this.s[k + 2] = sz;
+    this.o[k] = x; this.o[k + 1] = y; this.o[k + 2] = z; this.s0[k] = sx; this.s0[k + 1] = sy; this.s0[k + 2] = sz;
     this.write(i);
   }
   write(i) {
@@ -45,9 +47,31 @@ export class BodySet {
   kill(i) {
     this.state[i] = 3; const k = i * 3; this.s[k] = this.s[k + 1] = this.s[k + 2] = 0; this.write(i); this.dirty = true;
   }
+  /** time-rewind: bring broken bodies whose home is within R of c back to their origin */
+  rewind(c, R) {
+    const out = [], R2 = R * R;
+    for (let i = 0; i < this.n; i++) {
+      if (this.state[i] === 0 || this.state[i] === 4) continue; const k = i * 3;
+      const dx = this.o[k] - c.x, dz = this.o[k + 2] - c.z; if (dx * dx + dz * dz > R2) continue;
+      this.ps[k] = this.p[k]; this.ps[k + 1] = this.p[k + 1]; this.ps[k + 2] = this.p[k + 2];
+      this.rs[k] = this.r[k]; this.rs[k + 1] = this.r[k + 1]; this.rs[k + 2] = this.r[k + 2];
+      if (this.state[i] === 3) { this.ps[k] = this.o[k]; this.ps[k + 1] = this.o[k + 1] + 60; this.ps[k + 2] = this.o[k + 2]; }
+      this.s[k] = this.s0[k]; this.s[k + 1] = this.s0[k + 1]; this.s[k + 2] = this.s0[k + 2];
+      this.state[i] = 4; this.age[i] = 0; this.rew.push(i); out.push(i);
+    }
+    return out;
+  }
   update(dt) {
     const { p, v, r, w, active } = this;
     let moved = false;
+    for (let a = this.rew.length - 1; a >= 0; a--) {
+      const i = this.rew[a], k = i * 3; this.age[i] += dt / 1.5; moved = true;
+      const t = Math.min(1, this.age[i]), e = t * t * (3 - 2 * t);
+      p[k] = this.ps[k] + (this.o[k] - this.ps[k]) * e; p[k + 1] = this.ps[k + 1] + (this.o[k + 1] - this.ps[k + 1]) * e; p[k + 2] = this.ps[k + 2] + (this.o[k + 2] - this.ps[k + 2]) * e;
+      r[k] = this.rs[k] * (1 - e); r[k + 1] = this.rs[k + 1] * (1 - e); r[k + 2] = this.rs[k + 2] * (1 - e);
+      if (t >= 1) { r[k] = r[k + 1] = r[k + 2] = 0; this.state[i] = 0; this.rew[a] = this.rew[this.rew.length - 1]; this.rew.pop(); if (this.onRestore) this.onRestore(i); }
+      this.write(i);
+    }
     for (let a = active.length - 1; a >= 0; a--) {
       const i = active[a];
       if (this.state[i] !== 1) { active[a] = active[active.length - 1]; active.pop(); continue; }
@@ -75,6 +99,12 @@ export class BodySet {
       this.write(i);
     }
     if (moved || this.dirty) { this.mesh.instanceMatrix.needsUpdate = true; this.dirty = false; }
+  }
+  /** mirror-fold slam: throw active bodies near c down & inward */
+  slam(c, R, speed) {
+    let n = 0;
+    for (const i of this.active) { const k = i * 3; const dx = c.x - this.p[k], dz = c.z - this.p[k + 2]; if (Math.hypot(dx, dz) > R) continue; this.v[k] = dx * 0.6; this.v[k + 2] = dz * 0.6; this.v[k + 1] = -speed; n++; }
+    return n;
   }
   /** pull active bodies toward a point; returns number consumed */
   attract(c, R, acc, dt, consumeR, swirl, onConsume) {
@@ -371,6 +401,7 @@ export class City {
     this.scene.add(mesh);
     this.chunks.onImpact = (i, sp) => { const k = i * 3; if (this.dustCb) this.dustCb(this.chunks.p[k], 1, this.chunks.p[k + 2], sp); };
     this.chunks.onStep = i => this.crush(i);
+    this.chunks.onRestore = i => { this.destroyed--; this.buildings[this.cb[i]].alive++; };
   }
   cell(b, ix, iz, iy) { if (ix < 0 || iz < 0 || iy < 0 || ix >= b.nx || iz >= b.nz || iy >= b.nf) return -1; return b.idx[(ix * b.nz + iz) * b.nf + iy]; }
   alive(b, ix, iz, iy) { const c = this.cell(b, ix, iz, iy); return c >= 0 && this.chunks.state[c] === 0; }
@@ -546,6 +577,18 @@ export class City {
     const L = []; for (const B of this.blocks) for (const [ox, oz] of [[-24.5, -24.5], [24.5, -24.5], [-24.5, 24.5], [24.5, 24.5], [0, -26], [0, 26], [-26, 0], [26, 0]]) if (!nearRound(B.bx + ox, B.bz + oz, 24)) L.push(B.bx + ox, 3.6, B.bz + oz);
     this.lamps = new Float32Array(L);
   }
+  /** mirror fold: lift everything in R into a swirling float */
+  fold(c, R) {
+    let n = 0; const S = this.chunks;
+    for (const b of this.buildings) {
+      if (b.alive <= 0 || Math.hypot(b.cx - c.x, b.cz - c.z) - b.r > R) continue; const end = b.base + b.count;
+      for (let i = b.base; i < end; i++) { if (S.state[i] !== 0) continue; const k = i * 3, ex = S.p[k] - c.x, ez = S.p[k + 2] - c.z, d = Math.hypot(ex, ez); if (d > R) continue; const inv = 1 / (d + 1); if (this.detachChunk(i, -ez * inv * 14 + (Math.random() - .5) * 8, 26 + Math.random() * 22, ex * inv * 14 + (Math.random() - .5) * 8, 2)) n++; }
+    }
+    for (const set of this.sets) for (let i = 0; i < set.n; i++) { if (set.state[i] !== 0) continue; const k = i * 3; if (Math.hypot(set.p[k] - c.x, set.p[k + 2] - c.z) < R) set.detach(i, 0, 30 + Math.random() * 15, 0, 2); }
+    return n;
+  }
+  slam(c, R, speed) { for (const set of [this.chunks, ...this.sets]) set.slam(c, R, speed); }
+  rewind(c, R) { const res = []; for (const set of [this.chunks, ...this.sets]) { for (const i of set.rewind(c, R)) res.push([set, i]); } return res; }
   stats() { return { destroyed: this.destroyed, total: this.total, pct: this.total ? this.destroyed / this.total : 0 }; }
 }
 

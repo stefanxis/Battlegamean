@@ -15,6 +15,7 @@ h1{font-size:clamp(34px,6vw,76px);letter-spacing:.12em;margin:0;background:linea
 .sub{letter-spacing:.5em;color:#b9a6e8;margin:6px 0 26px;font-size:14px}
 button{font:inherit;font-weight:700;letter-spacing:.2em;padding:14px 44px;border:1px solid #a070ff;background:linear-gradient(#5a2cb0,#301a66);color:#fff;border-radius:4px;cursor:pointer;box-shadow:0 0 30px #7a3cff66;font-size:18px}
 button:hover{filter:brightness(1.25)}
+.hs{display:flex;gap:14px;margin:0 0 20px}.hc{cursor:pointer;width:min(230px,40vw);padding:14px;border:1px solid #fff3;border-radius:10px;background:#0b0714cc;text-align:center}.hc b{display:block;letter-spacing:.15em}.hc small{color:#bbb;font-size:12px}.hc.on{border-color:#c9a0ff;box-shadow:0 0 22px #9a60ff;background:#241040dd}.hc[data-h='1'].on{border-color:#ffc850;box-shadow:0 0 22px #ffb020;background:#3a2a0ddd}
 .help{margin-top:26px;display:grid;grid-template-columns:auto auto;gap:6px 22px;text-align:left;font-size:14px;color:#cfc6e6;background:#0008;padding:16px 24px;border-radius:8px;border:1px solid #fff2}
 .help b{color:#9fe;font-weight:600}
 #hud{display:none}
@@ -78,26 +79,27 @@ body.touch #intro h1{font-size:34px}body.touch .sub{margin-bottom:14px;font-size
 <div id="end"><h1 id="endT"></h1><button id="endB">เล่นใหม่</button></div>
 <div id="intro">
   <h1>HOLLOW KING</h1><div class="sub">CITYFALL — OPEN WORLD SANDBOX</div>
+  <div class="hs"><div class="hc on" data-h="0"><b>HOLLOW KING</b><small>จอมเวทเกราะเหล็ก<br>พลังทำลายล้าง</small></div><div class="hc" data-h="1"><b>AURELIS</b><small>ผู้พิทักษ์มิติ<br>ประตู กระจก ย้อนเวลา</small></div></div>
   <button id="startBtn">▶ เริ่มเกม</button>
   <div class="help">
     <b>W A S D</b><span>เคลื่อนที่ (ลอยได้)</span><b>Space / Ctrl</b><span>ขึ้น / ลง</span>
     <b>Shift</b><span>บินเร็ว</span><b>เมาส์</b><span>หมุนกล้อง / เล็ง</span>
     <b>คลิกซ้าย</b><span>ใช้พลัง (Void Lance กดค้างได้)</span><b>1 – 6 / Q E</b><span>เลือกพลัง</span>
-    <b>F</b><span>สโลว์โมชั่น</span><b>N</b><span>เปลี่ยนเวลา (เย็น/ค่ำ/วัน)</span><b>B</b><span>เรียกบอส Orbivore</span><b>R</b><span>รีเซ็ตเมือง</span>
+    <b>F</b><span>สโลว์โมชั่น</span><b>N</b><span>เปลี่ยนเวลา (เย็น/ค่ำ/วัน)</span><b>B</b><span>เรียกบอส Orbivore</span><b>H</b><span>สลับฮีโร่</span><b>R</b><span>รีเซ็ตเมือง</span>
   </div>
   <div class="tip">จอยซ้าย = เคลื่อนที่ (ดันสุดขอบ = บินเร็ว)<br>ลากนิ้วบนจอ = หมุนกล้อง/เล็ง<br>ปุ่ม ✦ = ใช้พลัง · แตะแถบด้านล่าง = เลือกพลัง</div>
 </div>
 <div id="rot">📱 กรุณาหมุนมือถือเป็นแนวนอน<br>เพื่อเล่นเกม</div>
 <div id="pause"><h1 style="font-size:44px">หยุดชั่วคราว</h1><br><button id="resume">กลับเข้าเกม</button></div>
 <div id="hud">
-  <div id="top"><div>ความเสียหายของเมือง</div><div class="big" id="pct">0%</div><div class="meter"><div id="bar"></div></div><div>ชิ้นส่วนที่พังทลาย: <b id="dest">0</b> · FPS <span id="fps">60</span></div></div>
+  <div id="top"><div id="heroName" style="color:#d9c0ff;font-weight:700;letter-spacing:.2em;font-size:12px"></div><div>ความเสียหายของเมือง</div><div class="big" id="pct">0%</div><div class="meter"><div id="bar"></div></div><div>ชิ้นส่วนที่พังทลาย: <b id="dest">0</b> · FPS <span id="fps">60</span></div></div>
   <canvas id="mini" width="180" height="180"></canvas>
   <div id="cross"></div><div id="slowmo">SLOW MOTION</div>
   <div id="bossbar"><div class="bname">ORBIVORE — ผู้กลืนดาวเคราะห์</div><div class="bmeter"><div id="bhp"></div></div><div id="bwarn"></div></div>
   <div id="hpwrap"><div id="hpbar"></div></div>
   <div id="ptip"></div><div id="powers"></div>
-  <div id="touchui"><div id="joy"><div id="knob"></div></div><div class="tb" id="bFire">✦</div><div class="tb" id="bUp">▲</div><div class="tb" id="bDown">▼</div><div class="tb" id="bSlow">⏱</div><div class="tb" id="bBoss" style="right:max(24px,env(safe-area-inset-right));bottom:192px;width:54px;height:54px;font-size:22px;border-color:#ff6ad8">👾</div><div class="tb" id="bTime" style="right:max(86px,calc(env(safe-area-inset-right) + 62px));bottom:132px;width:54px;height:54px;font-size:22px">☾</div></div>
-  <div id="keys">WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว · 1-6 เลือกพลัง · คลิกซ้ายใช้พลัง · F สโลว์ · N เวลา · B เรียกบอส · R รีเซ็ต · <span id="timeName"></span></div>
+  <div id="touchui"><div id="joy"><div id="knob"></div></div><div class="tb" id="bFire">✦</div><div class="tb" id="bUp">▲</div><div class="tb" id="bDown">▼</div><div class="tb" id="bSlow">⏱</div><div class="tb" id="bHero" style="right:max(86px,calc(env(safe-area-inset-right) + 62px));bottom:192px;width:54px;height:54px;font-size:20px;border-color:#ffc850">⇄</div><div class="tb" id="bBoss" style="right:max(24px,env(safe-area-inset-right));bottom:192px;width:54px;height:54px;font-size:22px;border-color:#ff6ad8">👾</div><div class="tb" id="bTime" style="right:max(86px,calc(env(safe-area-inset-right) + 62px));bottom:132px;width:54px;height:54px;font-size:22px">☾</div></div>
+  <div id="keys">WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว · 1-6 เลือกพลัง · คลิกซ้ายใช้พลัง · F สโลว์ · N เวลา · B เรียกบอส · H สลับฮีโร่ · R รีเซ็ต · <span id="timeName"></span></div>
 </div>
 <script src="dist/game.js"></script>
 </body>

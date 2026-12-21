@@ -17,3 +17,4 @@ WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว · เม�
 - แผนที่เกาะ 1.6 กม. หลายย่าน (ตึกสูง/ตึกกลาง/บ้านพัก/โรงงาน) ถนน ตรอก แม่น้ำ สะพาน วงเวียนน้ำพุ สวนกลางเมือง
 - N เปลี่ยนเวลา (เย็น/ค่ำ/วัน)
 - B เรียกบอส ORBIVORE (3 สกิล: Maw Cannon, Devour, Starfall)
+- ฮีโร่ตัวที่ 2 AURELIS (ต้นฉบับ) 6 สกิล: Sigil Barrage, Gate Strike, Mirror Fold, Hourglass Rewind, Aegis Mandala, Eclipse Ring · H สลับฮีโร่

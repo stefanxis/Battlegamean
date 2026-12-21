@@ -2,7 +2,8 @@ import * as THREE from 'three';
 
 /* Original character: "Vaelor, the Hollow King" — horned iron visor, violet cloak, obsidian armor */
 export class Hero {
-  constructor(scene) {
+  constructor(scene, style = 'king') {
+    const mage = style === 'mage';
     this.root = new THREE.Group(); scene.add(this.root);
     this.body = new THREE.Group(); this.root.add(this.body);
     const iron = new THREE.MeshStandardMaterial({ color: 0x2b2d36, metalness: 0.9, roughness: 0.32 });
@@ -11,6 +12,7 @@ export class Hero {
     const cloth2 = new THREE.MeshStandardMaterial({ color: 0x1d0f3d, roughness: 0.9, side: THREE.DoubleSide });
     const trim = new THREE.MeshStandardMaterial({ color: 0x4fe0d0, emissive: 0x20c0b0, emissiveIntensity: 1.2, metalness: 0.5, roughness: 0.3 });
     this.glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.5, 0.8, 3.6) });
+    if (mage) { iron.color.set(0xcdb880); plate.color.set(0xf1e4bd); cloth.color.set(0xefe6d2); cloth2.color.set(0x2c7c86); trim.color.set(0xffc850); trim.emissive.set(0xffa020); this.glow.color.setRGB(3.4, 2.4, 0.7); }
     const add = (p, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 
     // robe skirt (floating)
@@ -26,7 +28,7 @@ export class Hero {
     for (const s of [-1, 1]) {
       const pg = new THREE.Group(); pg.position.set(s * 0.98, 3.95, 0); this.body.add(pg);
       add(pg, new THREE.SphereGeometry(0.5, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), iron).scale.set(1.15, 1, 1);
-      const sp = add(pg, new THREE.ConeGeometry(0.16, 0.9, 6), plate, s * 0.25, 0.45, 0); sp.rotation.z = -s * 0.5;
+      if (!mage) { const sp = add(pg, new THREE.ConeGeometry(0.16, 0.9, 6), plate, s * 0.25, 0.45, 0); sp.rotation.z = -s * 0.5; }
       add(pg, new THREE.TorusGeometry(0.42, 0.045, 6, 16), trim, 0, 0.05, 0).rotation.x = HALF();
     }
     // head
@@ -38,7 +40,7 @@ export class Hero {
     add(this.head, new THREE.BoxGeometry(0.08, 0.5, 0.1), plate, 0, 0.05, 0.6); // nose ridge
     for (const s of [-1, 1]) {
       const eye = add(this.head, new THREE.BoxGeometry(0.2, 0.055, 0.06), this.glow, s * 0.17, 0.12, 0.6); eye.rotation.z = -s * 0.28;
-      const horn = add(this.head, new THREE.ConeGeometry(0.1, 0.9, 6), plate, s * 0.46, 0.65, 0.05); horn.rotation.z = -s * 0.7; horn.rotation.x = -0.2;
+      if (!mage) { const horn = add(this.head, new THREE.ConeGeometry(0.1, 0.9, 6), plate, s * 0.46, 0.65, 0.05); horn.rotation.z = -s * 0.7; horn.rotation.x = -0.2; }
     }
     add(this.head, new THREE.TorusGeometry(0.46, 0.04, 6, 16), trim, 0, 0.5, 0.2).rotation.x = HALF() - 0.2;
     // arms
@@ -59,6 +61,13 @@ export class Hero {
     const cg = new THREE.PlaneGeometry(2.2, 3.7, 8, 12); cg.translate(0, -1.85, 0);
     this.cape = new THREE.Mesh(cg, cloth2); this.cape.position.set(0, 4.15, -0.5); this.body.add(this.cape);
     this.capeBase = cg.attributes.position.array.slice();
+    if (mage) {
+      add(this.head, new THREE.SphereGeometry(0.09, 10, 8), this.glow, 0, 0.42, 0.58);
+      this.halo = new THREE.Group(); this.halo.position.set(0, 4.3, -1.3); this.body.add(this.halo);
+      for (const [r, tb] of [[2.7, 0.08], [2.05, 0.05]]) add(this.halo, new THREE.TorusGeometry(r, tb, 8, 64), trim);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, b = add(this.halo, new THREE.BoxGeometry(0.26, 0.5, 0.08), this.glow, Math.cos(a) * 2.4, Math.sin(a) * 2.4, 0); b.rotation.z = a; }
+      add(this.body, new THREE.TorusGeometry(0.66, 0.1, 6, 18), trim, 0, 3.0, 0).rotation.x = Math.PI / 2;
+    }
     this.t = 0; this.cast = 0; this.castTarget = 0; this.lean = new THREE.Vector2();
     this.vel = new THREE.Vector3(); this.aimDir = new THREE.Vector3(0, 0, -1);
     this._v = new THREE.Vector3();
@@ -97,7 +106,7 @@ export class Hero {
       pos.array[i * 3] = x + Math.sin(this.t * 2 + y) * 0.08 * k;
     }
     pos.needsUpdate = true; this.cape.geometry.computeVertexNormals();
-    this.light.intensity = this.cast * 40;
+    this.light.intensity = this.cast * 40; if (this.halo) { this.halo.rotation.z += dt * (0.5 + this.cast * 2.5); }
   }
 }
 function HALF() { return Math.PI / 2; }

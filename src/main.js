@@ -31,7 +31,7 @@ const hemi = new THREE.HemisphereLight(0x8aa0d8, 0x40302c, 1.0); scene.add(hemi)
 
 const city = new City(scene, undefined, { lite: IS_TOUCH });
 const fx = new FX(scene, camera, renderer);
-const hero = new Hero(scene);
+const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage')]; heroes[1].root.visible = false; let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -49,23 +49,40 @@ const look = new THREE.Vector3(), camTarget = new THREE.Vector3();
 let aim = new THREE.Vector3(), aimHit = false; let boss = null;
 const timers = []; const later = (t, fn) => timers.push({ t, fn });
 
-const POWERS = [
-  { name: 'Void Lance', th: 'ลำแสงว่างเปล่า (กดค้าง)', icon: '✦', cd: 0, col: [2.6, 0.8, 3.6], hold: true },
-  { name: 'Meteor Storm', th: 'ฝนอุกกาบาต', icon: '☄', cd: 5, col: [3.4, 1.4, 0.3] },
-  { name: 'Quake Nova', th: 'คลื่นกระแทกพื้นดิน', icon: '◎', cd: 4, col: [0.8, 2.6, 3.6] },
-  { name: 'Storm Chain', th: 'สายฟ้าลูกโซ่', icon: 'ϟ', cd: 2.2, col: [1.6, 2.4, 4] },
-  { name: 'Singularity', th: 'หลุมดำดูดเมือง', icon: '●', cd: 9, col: [2.4, 0.5, 3.4] },
-  { name: 'Cataclysm Rune', th: 'รูนมหาวิบัติ', icon: '✸', cd: 12, col: [3.6, 0.7, 0.5] },
+const HEROES = [
+  { name: 'HOLLOW KING', powers: [
+    { name: 'Void Lance', th: 'ลำแสงว่างเปล่า (กดค้าง)', icon: '✦', cd: 0, col: [2.6, 0.8, 3.6], hold: true },
+    { name: 'Meteor Storm', th: 'ฝนอุกกาบาต', icon: '☄', cd: 5, col: [3.4, 1.4, 0.3] },
+    { name: 'Quake Nova', th: 'คลื่นกระแทกพื้นดิน', icon: '◎', cd: 4, col: [0.8, 2.6, 3.6] },
+    { name: 'Storm Chain', th: 'สายฟ้าลูกโซ่', icon: 'ϟ', cd: 2.2, col: [1.6, 2.4, 4] },
+    { name: 'Singularity', th: 'หลุมดำดูดเมือง', icon: '●', cd: 9, col: [2.4, 0.5, 3.4] },
+    { name: 'Cataclysm Rune', th: 'รูนมหาวิบัติ', icon: '✸', cd: 12, col: [3.6, 0.7, 0.5] } ] },
+  { name: 'AURELIS', powers: [
+    { name: 'Sigil Barrage', th: 'กระสุนอักขระรัวเร็ว (กดค้าง)', icon: '✧', cd: 0, col: [3.4, 2.4, 0.7], hold: true },
+    { name: 'Gate Strike', th: 'ประตูมิติ — เปิดประตูบนฟ้าปล่อยลำพลังลงมา', icon: '⛩', cd: 6, col: [3.4, 2.4, 0.7] },
+    { name: 'Mirror Fold', th: 'พับมิติกระจก — ยกเมืองลอยแล้วบดอัดลงมา', icon: '◈', cd: 8, col: [1.6, 3, 3.4] },
+    { name: 'Hourglass Rewind', th: 'ย้อนเวลา — ฟื้นอาคารที่พังและรักษาตัวเอง', icon: '⧖', cd: 10, col: [3.4, 2.8, 1.2] },
+    { name: 'Aegis Mandala', th: 'โล่มณฑล — อมตะชั่วคราว สะท้อนลูกพลังบอส', icon: '❂', cd: 14, col: [3.4, 2.4, 0.7] },
+    { name: 'Eclipse Ring', th: 'วงแหวนสุริยุปราคา — เสาแสงถล่มจากฟ้า', icon: '☀', cd: 16, col: [3.6, 2.6, 0.8] } ] },
 ];
+let POWERS = HEROES[0].powers;
 let sel = 0; const cdT = new Array(6).fill(0);
 const bar = $('powers');
-POWERS.forEach((p, i) => {
-  const d = document.createElement('div'); d.className = 'slot'; d.id = 'slot' + i;
-  d.innerHTML = `<div class="cdm"></div><b>${i + 1}</b><span class="ic">${p.icon}</span><small>${p.name}</small>`;
-  d.onclick = () => select(i); bar.appendChild(d);
-});
+function buildSlots() {
+  bar.innerHTML = '';
+  POWERS.forEach((p, i) => {
+    const d = document.createElement('div'); d.className = 'slot'; d.id = 'slot' + i;
+    d.innerHTML = `<div class="cdm"></div><b>${i + 1}</b><span class="ic">${p.icon}</span><small>${p.name}</small>`;
+    d.onclick = () => select(i); bar.appendChild(d);
+  });
+}
 function select(i) { sel = i; document.querySelectorAll('.slot').forEach((e, k) => e.classList.toggle('on', k === i)); $('ptip').textContent = POWERS[i].th; sfx.select(); }
-select(0);
+function setHero(i) {
+  heroIdx = i; heroes.forEach((h, k) => { h.root.visible = k === i; }); hero = heroes[i]; POWERS = HEROES[i].powers; cdT.fill(0); beam.on = false; mouseDown = false;
+  buildSlots(); select(0); $('heroName').textContent = HEROES[i].name; shield = 0;
+}
+buildSlots(); select(0);
+document.querySelectorAll('.hc').forEach(e => { e.onclick = () => { selectedHero = +e.dataset.h; document.querySelectorAll('.hc').forEach(x => x.classList.toggle('on', x === e)); }; });
 
 /* ---------- time of day ---------- */
 const lamps = fx.makeGlow(city.lamps, [2.4, 1.6, 0.8], 3.2, 0.8);
@@ -86,8 +103,9 @@ applyTime(0);
 
 /* ---------- player health & boss ---------- */
 let hp = 1000; const maxHp = 1000; let dead = false, aimBoss = false;
-function hurtPlayer(a) { if (dead) return; hp -= a; $('vign').style.opacity = Math.min(0.85, 0.35 + a / 300); if (hp <= 0) { hp = 0; dead = true; $('endT').textContent = 'พ่ายแพ้'; $('endT').style.color = '#ff6a6a'; $('end').style.display = 'flex'; } }
-const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) => explode(...a), push: v => { P.pos.add(v); P.pos.y = Math.max(3, P.pos.y); }, onDeath: () => { $('bossbar').style.display = 'none'; $('endT').textContent = 'ชนะแล้ว! ORBIVORE ถูกกำจัด'; $('endT').style.color = '#7fffb0'; $('end').style.display = 'flex'; document.exitPointerLock?.(); } };
+let shield = 0;
+function hurtPlayer(a) { if (dead) return; if (shield > 0) { fx.burst(P.pos, 6, 40, 'gold', 1.5); return; } hp -= a; $('vign').style.opacity = Math.min(0.85, 0.35 + a / 300); if (hp <= 0) { hp = 0; dead = true; $('endT').textContent = 'พ่ายแพ้'; $('endT').style.color = '#ff6a6a'; $('end').style.display = 'flex'; } }
+const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) => explode(...a), push: v => { if (shield > 0) v.multiplyScalar(0.25); P.pos.add(v); P.pos.y = Math.max(3, P.pos.y); }, onDeath: () => { $('bossbar').style.display = 'none'; $('endT').textContent = 'ชนะแล้ว! ORBIVORE ถูกกำจัด'; $('endT').style.color = '#7fffb0'; $('end').style.display = 'flex'; document.exitPointerLock?.(); } };
 function summonBoss() {
   if (!started || (boss && boss.alive)) return; if (boss) boss.dispose();
   boss = new Boss(scene, bossCtx); boss.start(P.pos); $('bossbar').style.display = 'block'; sfx.boom(6, 1);
@@ -259,9 +277,9 @@ function updateHoles(dt) {
 }
 
 let runeTex = null;
-function makeRuneTex() {
+function makeRuneTex(col = '#ff6a40') {
   const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.translate(S / 2, S / 2);
-  g.strokeStyle = '#ff6a40'; g.fillStyle = '#ff6a40'; g.lineWidth = 8; g.lineCap = 'round';
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 8; g.lineCap = 'round';
   for (const [r, w] of [[490, 10], [440, 5], [330, 6], [250, 4]]) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
   g.lineWidth = 5; const star = (r, n, k) => { g.beginPath(); for (let i = 0; i <= n; i++) { const a = (i * k) / n * Math.PI * 2 - Math.PI / 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.stroke(); };
   star(330, 7, 3); star(250, 5, 2);
@@ -310,13 +328,150 @@ function updateRunes(dt) {
   }
 }
 
+
+/* ================= AURELIS powers ================= */
+const goldTex = () => getRune('#ffc850'); const runeTexs = {}; function getRune(c) { return runeTexs[c] || (runeTexs[c] = makeRuneTex(c)); }
+let sparksOn = false, sparkTick = 0;
+function updateSparks(dt) {
+  if (!sparksOn || !started) return; sparkTick -= dt; if (sparkTick > 0) return; sparkTick = 0.07;
+  const o = hero.handPos(Math.random() < 0.5 ? 0 : 1), d = aim.clone().sub(o).normalize(); d.x += (Math.random() - .5) * 0.035; d.y += (Math.random() - .5) * 0.035; d.z += (Math.random() - .5) * 0.035; d.normalize();
+  let hit = city.raycast(o, d, 1400, 3); const tb = boss && boss.alive ? boss.rayHit(o, d) : null; let onBoss = false;
+  if (tb !== null && (!hit || tb < hit.dist)) { hit = { point: o.clone().addScaledVector(d, tb), dist: tb }; onBoss = true; }
+  const end = hit ? hit.point : o.clone().addScaledVector(d, 700);
+  fx.addBolt(o, end, [3.6, 2.6, 0.8], 0.09, 0, 0.012, 0.3);
+  for (let i = 0; i < 4; i++) { const a = Math.random() * 6.28; fx.add.emit(o.x, o.y, o.z, Math.cos(a) * 8 + d.x * 30, Math.sin(a) * 8 + d.y * 30, d.z * 30, 0.25, 1.4, 0.1, [3.4, 2.4, 0.8], [1, 0.4, 0.05], 0.9, 1, 0); }
+  if (hit) { city.blast(end, 6.5, 30); fx.explosion(end, 4.2, 'gold', { noRing: true }); fx.flashLight(end, 0xffc050, 50, 0.08); if (onBoss) boss.damage(34, end); }
+  if (Math.random() < 0.3) sfx.small(0.3);
+}
+
+const gates = [];
+function castGate() {
+  const tgt = aim.clone(), top = new THREE.Vector3(tgt.x, Math.max(tgt.y + 190, 230), tgt.z);
+  const tex = getRune('#ffc850');
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color(3, 2.6, 1.4), opacity: 0 }));
+  ring.position.copy(top); ring.scale.setScalar(1); scene.add(ring);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 3, 1.2), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const len = top.y - tgt.y; col.position.set(tgt.x, tgt.y + len / 2, tgt.z); col.scale.set(0.1, len, 0.1); col.visible = false; scene.add(col);
+  const sm = hero.handPos(2); fx.addRing(sm, 0xffc850, 14, 0.6, true);
+  gates.push({ tgt, top, ring, col, t: 0, tick: 0, len }); sfx.charge(0.9, 0.8);
+}
+function updateGates(dt) {
+  for (let i = gates.length - 1; i >= 0; i--) {
+    const g = gates[i]; g.t += dt;
+    const open = Math.min(1, g.t / 0.8); g.ring.scale.setScalar(2 + 95 * (1 - (1 - open) ** 2)); g.ring.rotation.y += dt * 1.2; g.ring.material.opacity = g.t > 3.4 ? Math.max(0, 1 - (g.t - 3.4) * 3) : 0.95 * open;
+    fx.add.emit(g.top.x + (Math.random() - .5) * 80 * open, g.top.y, g.top.z + (Math.random() - .5) * 80 * open, 0, -60, 0, 1, 3, 0.3, [3.4, 2.4, 0.8], [1, 0.4, 0], 0.8, 0, 0);
+    if (g.t > 0.8 && g.t < 3.2) {
+      g.col.visible = true; const w = 15 * Math.min(1, (g.t - 0.8) / 0.25) * (1 + Math.sin(g.t * 40) * 0.08); g.col.scale.set(w, g.len, w); g.col.material.opacity = 0.7 + Math.sin(g.t * 30) * 0.15;
+      g.tick -= dt; fx.doShake(0.8); fx.flashLight(g.tgt, 0xffc050, 300, 0.1);
+      for (let k = 0; k < 20; k++) { const a = Math.random() * 6.28, r = Math.random() * 22; fx.add.emit(g.tgt.x + Math.cos(a) * r, g.tgt.y + 1, g.tgt.z + Math.sin(a) * r, Math.cos(a) * 25, 15 + Math.random() * 30, Math.sin(a) * 25, 0.7, 5, 0.5, [3.4, 2.2, 0.6], [1, 0.2, 0], 0.8, 0.3, 20); }
+      if (g.tick <= 0) { g.tick = 0.08; city.blast(g.tgt, 27, 62); fx.explosion(g.tgt, 11, 'gold'); if (Math.random() < 0.3) fx.addFire(new THREE.Vector3(g.tgt.x, Math.max(0, g.tgt.y - 3), g.tgt.z), 12); }
+      if (boss && boss.alive && boss.contains(g.tgt, 28)) boss.damage(1500 * dt, g.tgt);
+    } else if (g.t >= 3.2) { g.col.material.opacity = Math.max(0, 0.7 - (g.t - 3.2) * 3); }
+    if (g.t > 4) { scene.remove(g.ring, g.col); gates.splice(i, 1); }
+  }
+}
+
+const folds = [];
+function castFold() {
+  const c = aim.clone(); const R = 120, shardGeo = new THREE.PlaneGeometry(10, 26), shardMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.6, 3.4), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const shards = []; for (let i = 0; i < 28; i++) { const m = new THREE.Mesh(shardGeo, shardMat); m.visible = false; scene.add(m); shards.push({ m, a: i / 28 * 6.283, r: 20 + Math.random() * R, y: Math.random() * 60, s: 0.5 + Math.random() * 1.2 }); }
+  const tex = getRune('#9ae8ff'); const disc = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color(2.4, 3, 3.4), opacity: 0, side: THREE.DoubleSide }));
+  disc.position.set(c.x, Math.max(0.6, 0.5), c.z); disc.scale.setScalar(1); scene.add(disc);
+  fx.addRing(new THREE.Vector3(c.x, 1, c.z), 0x9ae8ff, R * 1.6, 1.0); fx.addRing(new THREE.Vector3(c.x, 1, c.z), 0xffd070, R * 1.1, 0.8);
+  folds.push({ c, R, t: 0, lifted: false, slammed: false, shards, disc }); sfx.charge(1.2, 0.9);
+}
+function updateFolds(dt) {
+  for (let i = folds.length - 1; i >= 0; i--) {
+    const f = folds[i]; f.t += dt; const op = Math.min(1, f.t / 0.5);
+    f.disc.scale.setScalar(f.R * 2.2 * (1 - (1 - op) ** 2)); f.disc.rotation.y += dt * 1.5; f.disc.material.opacity = f.slammed ? Math.max(0, 0.9 - (f.t - 2.2) * 2) : 0.9 * op;
+    if (!f.lifted && f.t > 0.5) { f.lifted = true; city.fold(f.c, f.R * 0.95); fx.doShake(1.4); sfx.boom(2, 0.8); fx.flash(0.3, '#bff'); f.shards.forEach(s => { s.m.visible = true; }); }
+    if (f.lifted && !f.slammed) f.shards.forEach(s => { s.a += dt * s.s * 2.2; s.y += dt * 14; const r = s.r * (1 - Math.max(0, f.t - 1.5) * 0.9); s.m.position.set(f.c.x + Math.cos(s.a) * r, 20 + s.y, f.c.z + Math.sin(s.a) * r); s.m.rotation.set(0.3, -s.a, 0.2); });
+    if (f.lifted && !f.slammed && f.t < 2.2) for (let k = 0; k < 40; k++) { const a = Math.random() * 6.28, r = Math.random() * f.R; fx.add.emit(f.c.x + Math.cos(a) * r, 10 + Math.random() * 80, f.c.z + Math.sin(a) * r, -Math.sin(a) * 25, 10, Math.cos(a) * 25, 0.8, 3, 0.3, [1.4, 2.6, 3.4], [0.2, 0.5, 1], 0.7, 0, 0); }
+    if (!f.slammed && f.t > 2.2) {
+      f.slammed = true; city.slam(f.c, f.R * 1.15, 95); fx.doShake(2.6); fx.flash(0.5, '#fff'); sfx.boom(5, 1); sfx.rumble(2, 1);
+      fx.explosion(new THREE.Vector3(f.c.x, 4, f.c.z), 36, 'gold'); fx.addRing(new THREE.Vector3(f.c.x, 1, f.c.z), 0xffffff, f.R * 2, 1.0);
+      if (boss && boss.alive && Math.hypot(boss.pos.x - f.c.x, boss.pos.z - f.c.z) < f.R + 60) boss.damage(2600, boss.pos);
+      f.shards.forEach(s => scene.remove(s.m));
+    }
+    if (f.t > 3.4) { scene.remove(f.disc); folds.splice(i, 1); }
+  }
+}
+
+const rewinds = [];
+function castRewind() {
+  const c = aim.clone(); const list = city.rewind(c, 150);
+  fx.addRing(new THREE.Vector3(c.x, 1, c.z), 0xffd070, 150, 1.4); fx.addRing(new THREE.Vector3(c.x, 1, c.z), 0xffffff, 110, 1.0);
+  fx.flash(0.35, '#ffe9a0'); sfx.charge(1.4, 0.8); hp = Math.min(maxHp, hp + 300);
+  rewinds.push({ list: list.length > 900 ? list.filter((_, k) => k % Math.ceil(list.length / 900) === 0) : list, t: 0 });
+}
+function updateRewinds(dt) {
+  for (let i = rewinds.length - 1; i >= 0; i--) {
+    const r = rewinds[i]; r.t += dt;
+    for (let k = 0; k < 60 && r.list.length; k++) { const [set, id] = r.list[(Math.random() * r.list.length) | 0], q = id * 3; if (set.state[id] === 4) fx.add.emit(set.p[q], set.p[q + 1], set.p[q + 2], 0, 4, 0, 0.5, 2.6, 0.2, [3.4, 2.6, 0.9], [1, 0.4, 0.05], 0.8, 0, 0); }
+    if (r.t > 1.7) rewinds.splice(i, 1);
+  }
+}
+
+const aegisMesh = (() => {
+  const g = new THREE.Group(); const sph = new THREE.Mesh(new THREE.IcosahedronGeometry(10, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.7, 0.5), wireframe: true, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const man = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.4, 1.2), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  g.add(sph, man); g.userData = { sph, man }; g.visible = false; scene.add(g); return g;
+})();
+let aegisTick = 0;
+function castAegis() { shield = 6.5; aegisMesh.userData.man.material.map = getRune('#ffc850'); aegisMesh.userData.man.material.needsUpdate = true; fx.addRing(P.pos.clone(), 0xffc850, 40, 0.6); fx.flash(0.25, '#ffe9a0'); sfx.charge(0.8, 0.8); }
+function updateAegis(dt) {
+  if (shield > 0) {
+    shield -= dt; aegisMesh.visible = true; aegisMesh.position.copy(P.pos); const u = aegisMesh.userData, fwd = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
+    u.man.position.copy(fwd).multiplyScalar(11); u.man.position.y = 1; u.man.rotation.set(0, P.yaw, performance.now() * 0.0015); u.sph.rotation.y += dt;
+    u.sph.material.opacity = (shield < 1 ? shield : 1) * 0.35 + Math.sin(performance.now() * 0.02) * 0.05; u.man.material.opacity = Math.min(1, shield) * 0.85;
+    aegisTick -= dt; if (aegisTick <= 0) { aegisTick = 0.55; fx.addRing(P.pos.clone(), 0xffc850, 30, 0.5); }
+    if (boss && boss.alive) for (let k = boss.orbs.length - 1; k >= 0; k--) { const o = boss.orbs[k]; if (o.m.position.distanceTo(P.pos) < 34) { fx.explosion(o.m.position.clone(), 8, 'gold', { noRing: true }); boss.damage(700, boss.pos); scene.remove(o.m); boss.orbs.splice(k, 1); sfx.zap(0.5); } }
+  } else aegisMesh.visible = false;
+}
+
+const eclipses = [];
+function castEclipse() {
+  const c = aim.clone(), top = new THREE.Vector3(c.x, Math.max(c.y + 280, 330), c.z), tex = getRune('#ffc850');
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color(3.2, 2.6, 1.2), opacity: 0 }));
+  const core = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide }));
+  const corona = new THREE.Mesh(new THREE.RingGeometry(1, 1.35, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(4.2, 3, 1.1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  [ring, core, corona].forEach(m => { m.position.copy(top); scene.add(m); }); core.position.y -= 0.5;
+  eclipses.push({ c, top, ring, core, corona, t: 0, next: 1.2, n: 0, onBoss: aimBoss }); sfx.charge(1.4, 1); sfx.rumble(5, 0.8); fx.doShake(0.6);
+}
+function updateEclipses(dt) {
+  for (let i = eclipses.length - 1; i >= 0; i--) {
+    const e = eclipses[i]; e.t += dt; const k = Math.min(1, e.t / 1.2), s = 1 - (1 - k) ** 3;
+    e.ring.scale.setScalar(250 * s + 1); e.ring.rotation.y += dt * 0.6; e.ring.material.opacity = e.t > 5.2 ? Math.max(0, 1 - (e.t - 5.2) * 2) : 0.95 * k;
+    e.core.scale.setScalar(70 * s + 1); e.corona.scale.setScalar(70 * s + 1); e.corona.rotation.y -= dt * 0.4; e.corona.material.opacity = e.ring.material.opacity;
+    for (let n = 0; n < 6; n++) { const a = Math.random() * 6.28; fx.add.emit(e.top.x + Math.cos(a) * 72 * s, e.top.y, e.top.z + Math.sin(a) * 72 * s, Math.cos(a) * 10, -10, Math.sin(a) * 10, 1, 8, 0.5, [4, 2.8, 1], [1, 0.4, 0], 0.7, 0, 0); }
+    fx.flashLight(new THREE.Vector3(e.c.x, 60, e.c.z), 0xffc050, 200, 0.1);
+    if (e.t > e.next && e.n < 15 && e.t < 4.6) {
+      e.next += 0.2; e.n++;
+      let pt; if (e.onBoss && boss && boss.alive) { const rd = new THREE.Vector3(Math.random() - .5, Math.random() * .6 - .3, Math.random() - .5).normalize(); pt = boss.pos.clone().addScaledVector(rd, boss.R * 0.9); }
+      else { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 105; pt = new THREE.Vector3(e.c.x + Math.cos(a) * r, 0, e.c.z + Math.sin(a) * r); const h = city.raycast(new THREE.Vector3(pt.x, 400, pt.z), new THREE.Vector3(0, -1, 0), 450, 3); if (h) pt.copy(h.point); }
+      const len = e.top.y - pt.y, col = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, len, 14, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(4.2, 3.2, 1.2), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      col.position.set(pt.x, pt.y + len / 2, pt.z); scene.add(col); later(0.0, () => { }); const born = { m: col, t: 0 }; (e.cols = e.cols || []).push(born);
+      explode(pt.clone(), 23, 70, 'gold', true);
+    }
+    if (e.cols) for (let q = e.cols.length - 1; q >= 0; q--) { const cc = e.cols[q]; cc.t += dt; cc.m.material.opacity = Math.max(0, 0.9 - cc.t * 2.8); if (cc.t > 0.4) { scene.remove(cc.m); e.cols.splice(q, 1); } }
+    if (!e.done && e.t > 4.9) {
+      e.done = true; const pos = e.onBoss && boss && boss.alive ? boss.pos.clone() : new THREE.Vector3(e.c.x, 8, e.c.z);
+      explode(pos, 60, 110, 'gold', true); fx.addRing(new THREE.Vector3(e.c.x, 1, e.c.z), 0xffd070, 200, 1.4); fx.addRing(new THREE.Vector3(e.c.x, 1, e.c.z), 0xffffff, 130, 1.0); fx.flash(0.9, '#fff3c0'); fx.doShake(3); sfx.boom(5, 1);
+      if (e.onBoss && boss && boss.alive) boss.damage(4500, boss.pos);
+    }
+    if (e.t > 6.2) { scene.remove(e.ring, e.core, e.corona); (e.cols || []).forEach(c => scene.remove(c.m)); eclipses.splice(i, 1); }
+  }
+}
+void goldTex;
+
 function cast(i) {
   if (!started) return;
   if (cdT[i] > 0) return;
   cdT[i] = POWERS[i].cd; hero.setCasting(true, POWERS[i].col); castHold = 0.7;
-  [null, castMeteor, castNova, castLightning, castHole, castRune][i]?.();
+  CASTS[heroIdx][i]?.();
 }
 let castHold = 0;
+const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse]];
 
 /* ---------- input ---------- */
 addEventListener('keydown', e => {
@@ -326,6 +481,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') location.reload();
   if (e.code === 'KeyN') applyTime((timeIdx + 1) % 3);
   if (e.code === 'KeyB') summonBoss();
+  if (e.code === 'KeyH' && started) setHero(1 - heroIdx);
   if (e.code === 'KeyQ') select((sel + 5) % 6); if (e.code === 'KeyE') select((sel + 1) % 6);
   if (['Space', 'ControlLeft'].includes(e.code)) e.preventDefault();
 });
@@ -347,7 +503,7 @@ document.addEventListener('pointerlockchange', () => {
   if (started) $('pause').style.display = locked ? 'none' : 'flex';
 });
 function start() {
-  initAudio(); started = true;
+  initAudio(); setHero(selectedHero); started = true;
   if (IS_TOUCH) { locked = true; try { (document.documentElement.requestFullscreen?.() || Promise.resolve()).catch(() => {}); screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) {} } $('intro').style.display = 'none'; $('hud').style.display = 'block';
   if (!IS_TOUCH) renderer.domElement.requestPointerLock?.();
 }
@@ -373,6 +529,7 @@ const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, lk = { id: null, x: 0, y: 0 
   hold('bFire', () => { mouseDown = true; if (sel !== 0) cast(sel); }, () => { mouseDown = false; });
   hold('bUp', () => { keys.Space = true; }, () => { keys.Space = false; });
   hold('bDown', () => { keys.KeyC = true; }, () => { keys.KeyC = false; });
+  hold('bHero', () => { if (started) setHero(1 - heroIdx); }, () => {});
   hold('bBoss', () => summonBoss(), () => {});
   hold('bTime', () => applyTime((timeIdx + 1) % 3), () => {});
   let slow = false; hold('bSlow', () => { slow = !slow; timeScale = slow ? 0.25 : 1; $('slowmo').style.opacity = slow ? 1 : 0; }, () => {});
@@ -441,17 +598,17 @@ function frame() {
   // casting
   if (started) {
     cdT.forEach((v, i) => { if (v > 0) cdT[i] = Math.max(0, v - dt); });
-    beam.on = mouseDown && sel === 0 && locked !== false;
+    const held = mouseDown && POWERS[sel].hold && locked !== false; beam.on = held && heroIdx === 0; sparksOn = held && heroIdx === 1;
     if (window.__demo && window.__demo.beam) beam.on = true;
-    if (castHold > 0) castHold -= raw; hero.castTarget = (castHold > 0 || beam.on) ? 1 : 0;
-    if (!beam.on && castHold <= 0) hero.setCasting(false);
-    if (beam.on) hero.setCasting(true, POWERS[0].col);
+    if (castHold > 0) castHold -= raw; hero.castTarget = (castHold > 0 || held) ? 1 : 0;
+    if (!held && castHold <= 0) hero.setCasting(false);
+    if (held) hero.setCasting(true, POWERS[sel].col);
   }
   hero.root.position.copy(P.pos).add(new THREE.Vector3(0, -3.2, 0));
   hero.update(dt || 0.0001, P.yaw + Math.PI, P.vel, aim);
   hero.root.updateMatrixWorld(true);
   if (started || window.__demo) {
-    updateBeam(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
+    updateBeam(dt); updateSparks(dt); updateGates(dt); updateFolds(dt); updateRewinds(dt); updateAegis(dt); updateEclipses(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers.splice(i, 1)[0].fn; f(); } }
   }
   for (const f of city.fountains) if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) < 350) for (let q = 0; q < 5; q++) fx.add.emit(f.x + (Math.random() - .5) * 2, 5.5, f.z + (Math.random() - .5) * 2, (Math.random() - .5) * 5, 10 + Math.random() * 6, (Math.random() - .5) * 5, 1.1, 0.9, 0.3, [0.7, 1.2, 1.6], [0.3, 0.6, 1], 0.7, 0.3, 14);
@@ -470,4 +627,4 @@ function frame() {
 }
 frame();
 
-window.__g = { summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, hero, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
+window.__g = { setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
