@@ -20,3 +20,4 @@ WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว · เม�
 - ฮีโร่ตัวที่ 2 AURELIS (ต้นฉบับ) 6 สกิล: Sigil Barrage, Gate Strike, Mirror Fold, Hourglass Rewind, Aegis Mandala, Eclipse Ring · H สลับฮีโร่
 - ฮีโร่ตัวที่ 3 TORVYN (ต้นฉบับ เทพสายฟ้า) 6 สกิล: Bolt Volley, Hammer Throw, Tempest, Thunderclap, Storm Dash, Heaven's Wrath · H สลับฮีโร่ (วน 3 ตัว)
 - ฮีโร่ตัวที่ 4 VESHA (แม่มดเวทแดง) · ตัวที่ 5 MAGRUS (ไททันถุงมืออัญมณี) ตัวละ 6 สกิล · H สลับฮีโร่วน 5 ตัว
+- ดัมมี่ที่เดินได้: ปุ่ม G (หรือปุ่ม 🧍 บนจอ/มือถือ) เสก 6 ตัว โดนพลังแล้วล้มตาย

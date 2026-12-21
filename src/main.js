@@ -103,6 +103,7 @@ function setHero(i) {
   buildSlots(); select(0); $('heroName').textContent = HEROES[i].name; shield = 0;
 }
 buildSlots(); select(0);
+$('dumBtn').onmousedown = e => e.stopPropagation(); $('dumBtn').onclick = e => { e.stopPropagation(); if (started) spawnDummies(6); $('dumBtn').blur(); };
 document.querySelectorAll('.hc').forEach(e => { e.onclick = () => { selectedHero = +e.dataset.h; document.querySelectorAll('.hc').forEach(x => x.classList.toggle('on', x === e)); }; });
 
 /* ---------- time of day ---------- */
@@ -738,6 +739,64 @@ function castSnap() {
   });
 }
 
+/* ================= living dummies ================= */
+const dummies = []; let dummyKills = 0;
+const dumMat = new THREE.MeshStandardMaterial({ color: 0xe8b04a, roughness: 0.7 }), dumMat2 = new THREE.MeshStandardMaterial({ color: 0x3a7bd5, roughness: 0.8 }), dumHead = new THREE.MeshStandardMaterial({ color: 0xf0d2b0, roughness: 0.7 });
+function makeDummy() {
+  const g = new THREE.Group(), add = (geo, m, x, y, z, par = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); par.add(o); return o; };
+  add(new THREE.BoxGeometry(2, 2.6, 1.1), dumMat, 0, 4.1, 0); add(new THREE.SphereGeometry(0.8, 12, 10), dumHead, 0, 6.0, 0); add(new THREE.BoxGeometry(1.7, 0.3, 0.2), dumMat2, 0, 4.6, 0.58);
+  const limb = (x, y, w, h, m) => { const pv = new THREE.Group(); pv.position.set(x, y, 0); g.add(pv); add(new THREE.BoxGeometry(w, h, w), m, 0, -h / 2, 0, pv); return pv; };
+  add(new THREE.SphereGeometry(0.35, 8, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 3, 1.5) }), 0, 8.2, 0); g.scale.setScalar(1.8);
+  g.userData = { armL: limb(-1.35, 5.2, 0.6, 2.4, dumMat), armR: limb(1.35, 5.2, 0.6, 2.4, dumMat), legL: limb(-0.5, 2.8, 0.75, 2.8, dumMat2), legR: limb(0.5, 2.8, 0.75, 2.8, dumMat2) };
+  return g;
+}
+function nearProp(x, z) { for (const set of city.sets) { const q = set.p; for (let i = 0; i < set.n; i++) { if (set.state[i] !== 0) continue; const k = i * 3; if (Math.abs(q[k] - x) < 9 && Math.abs(q[k + 2] - z) < 9 && q[k + 1] > -5) return true; } } return false; }
+function spawnDummies(n = 6) {
+  for (let k = 0; k < n && dummies.length < 40; k++) {
+    let pos = null;
+    for (let t = 0; t < 30 && !pos; t++) { const a = Math.random() * 6.28, r = 35 + Math.random() * 70, x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r; if (city.onLand(x, z) && city.solidAt(x, 3, z) === null && city.solidAt(x, 9, z) === null && !nearProp(x, z)) pos = new THREE.Vector3(x, 0, z); }
+    if (!pos) continue; const m = makeDummy(); m.position.copy(pos); scene.add(m);
+    dummies.push({ m, pos, yaw: Math.random() * 6.28, turn: 0, t: Math.random() * 10, dead: false, v: new THREE.Vector3(), spin: new THREE.Vector3(), rest: 0 });
+    fx.burst(pos.clone().setY(4), 14, 30, 'cyan', 1.2); fx.addRing(pos.clone().setY(0.5), 0x66ddff, 10, 0.5);
+  }
+  sfx.select(); updateDumHud();
+}
+function updateDumHud() { const e = $('dum'); if (e) e.textContent = `ดัมมี่ ${dummies.filter(d => !d.dead).length} ตัว · ล้มแล้ว ${dummyKills}`; }
+function killDummy(d, c, force = 40) {
+  if (d.dead) return; d.dead = true; dummyKills++; const dir = d.pos.clone().sub(c); dir.y = 0; if (dir.lengthSq() < 0.01) dir.set(Math.random() - .5, 0, Math.random() - .5); dir.normalize();
+  d.v.set(dir.x * force, 25 + force * 0.4, dir.z * force); d.spin.set((Math.random() - .5) * 14, 0, (Math.random() - .5) * 14); d.pos.y = Math.max(d.pos.y, 1);
+  fx.burst(d.pos.clone().setY(d.pos.y + 6), 16, 50, 'fire', 1.4); sfx.small(0.5); updateDumHud();
+}
+function dummyHit(fn, force) { for (const d of dummies) if (!d.dead && fn(d)) killDummy(d, hitC, force); }
+let hitC = new THREE.Vector3();
+{
+  const bl = city.blast.bind(city), sb = city.shockBand.bind(city), pl = city.pull.bind(city), fo = city.fold.bind(city), sl = city.slam.bind(city), sn = city.snap.bind(city);
+  city.blast = (c, R, f) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.y + 3 - c.y, d.pos.z - c.z) < R * 1.1 + 4, f); return bl(c, R, f); };
+  city.shockBand = (c, r0, r1, mh, f) => { hitC = c; dummyHit(d => { const q = Math.hypot(d.pos.x - c.x, d.pos.z - c.z); return q >= r0 - 4 && q <= r1 + 4; }, f * 0.6); return sb(c, r0, r1, mh, f); };
+  city.pull = (c, R, dt, st, cr, cb) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R * 0.8, 20); return pl(c, R, dt, st, cr, cb); };
+  city.fold = (c, R) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R, 30); return fo(c, R); };
+  city.slam = (c, R, sp) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R, 30); return sl(c, R, sp); };
+  city.snap = (c, R, fr) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R && Math.random() < fr, 6); return sn(c, R, fr); };
+}
+function updateDummies(dt) {
+  for (let i = dummies.length - 1; i >= 0; i--) {
+    const d = dummies[i], u = d.m.userData; d.t += dt;
+    if (!d.dead) {
+      d.turn -= dt; if (d.turn <= 0) { d.turn = 1.5 + Math.random() * 3; d.yaw += (Math.random() - .5) * 2.5; }
+      const sp = 9, nx = d.pos.x + Math.sin(d.yaw) * sp * dt, nz = d.pos.z + Math.cos(d.yaw) * sp * dt;
+      if (city.onLand(nx, nz) && city.solidAt(nx, 3, nz) === null && city.solidAt(nx, 9, nz) === null) { d.pos.x = nx; d.pos.z = nz; } else { d.yaw += 2.2 + Math.random(); d.turn = 1; }
+      const sw = Math.sin(d.t * 8) * 0.7; u.legL.rotation.x = sw; u.legR.rotation.x = -sw; u.armL.rotation.x = -sw; u.armR.rotation.x = sw;
+      d.m.position.copy(d.pos); d.m.rotation.set(0, d.yaw, 0);
+      if (Math.hypot(d.pos.x - P.pos.x, d.pos.z - P.pos.z) > 900) { scene.remove(d.m); dummies.splice(i, 1); updateDumHud(); }
+    } else {
+      d.v.y -= 90 * dt; d.pos.addScaledVector(d.v, dt);
+      if (d.pos.y <= 0.5 && d.v.y < 0) { d.pos.y = 0.5; d.v.y *= -0.25; d.v.x *= 0.6; d.v.z *= 0.6; d.spin.multiplyScalar(0.5); if (Math.abs(d.v.y) < 4) { d.v.set(0, 0, 0); d.spin.set(0, 0, 0); } }
+      d.m.rotation.x += d.spin.x * dt; d.m.rotation.z += d.spin.z * dt; d.m.position.copy(d.pos); d.rest += dt;
+      if (d.rest > 4) { d.m.position.y -= (d.rest - 4) * 4; } if (d.rest > 6) { scene.remove(d.m); dummies.splice(i, 1); updateDumHud(); }
+    }
+  }
+}
+
 function cast(i) {
   if (!started) return;
   if (cdT[i] > 0) return;
@@ -755,6 +814,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') location.reload();
   if (e.code === 'KeyN') applyTime((timeIdx + 1) % 3);
   if (e.code === 'KeyB') summonBoss();
+  if (e.code === 'KeyG' && started) spawnDummies(6);
   if (e.code === 'KeyH' && started) setHero((heroIdx + 1) % HEROES.length);
   if (e.code === 'KeyQ') select((sel + 5) % 6); if (e.code === 'KeyE') select((sel + 1) % 6);
   if (['Space', 'ControlLeft'].includes(e.code)) e.preventDefault();
@@ -805,6 +865,7 @@ const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, lk = { id: null, x: 0, y: 0 
   hold('bDown', () => { keys.KeyC = true; }, () => { keys.KeyC = false; });
   hold('bHero', () => { if (started) setHero((heroIdx + 1) % HEROES.length); }, () => {});
   hold('bBoss', () => summonBoss(), () => {});
+  hold('bDum', () => { if (started) spawnDummies(6); }, () => {});
   hold('bTime', () => applyTime((timeIdx + 1) % 3), () => {});
   let slow = false; hold('bSlow', () => { slow = !slow; timeScale = slow ? 0.25 : 1; $('slowmo').style.opacity = slow ? 1 : 0; }, () => {});
   document.addEventListener('gesturestart', e => e.preventDefault());
@@ -882,7 +943,7 @@ function frame() {
   hero.update(dt || 0.0001, P.yaw + Math.PI, P.vel, aim);
   hero.root.updateMatrixWorld(true);
   if (started || window.__demo) {
-    updateBeam(dt); updateSparks(dt); updateVolley(dt); updateHammers(dt); updateTempests(dt); updateClaps(dt); updateDash(dt); updateWraths(dt); updateHex(dt); updateSpheres(dt); updateOrbs(dt); updateBreaks(dt); updateGems(dt); updateMoons(dt); updateQuakes(dt); updateGates(dt); updateFolds(dt); updateRewinds(dt); updateAegis(dt); updateEclipses(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
+    updateBeam(dt); updateSparks(dt); updateVolley(dt); updateHammers(dt); updateTempests(dt); updateClaps(dt); updateDash(dt); updateWraths(dt); updateHex(dt); updateSpheres(dt); updateOrbs(dt); updateBreaks(dt); updateGems(dt); updateMoons(dt); updateQuakes(dt); updateDummies(dt); updateGates(dt); updateFolds(dt); updateRewinds(dt); updateAegis(dt); updateEclipses(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers.splice(i, 1)[0].fn; f(); } }
   }
   for (const f of city.fountains) if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) < 350) for (let q = 0; q < 5; q++) fx.add.emit(f.x + (Math.random() - .5) * 2, 5.5, f.z + (Math.random() - .5) * 2, (Math.random() - .5) * 5, 10 + Math.random() * 6, (Math.random() - .5) * 5, 1.1, 0.9, 0.3, [0.7, 1.2, 1.6], [0.3, 0.6, 1], 0.7, 0.3, 14);
@@ -901,4 +962,4 @@ function frame() {
 }
 frame();
 
-window.__g = { setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
+window.__g = { spawnDummies, dummies, setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
