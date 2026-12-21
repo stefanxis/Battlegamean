@@ -127,10 +127,13 @@ applyTime(0);
 let hp = 1000; const maxHp = 1000; let dead = false, aimBoss = false;
 let shield = 0, invuln = 0;
 function hurtPlayer(a) { if (dead || invuln > 0) return; if (shield > 0) { fx.burst(P.pos, 6, 40, 'gold', 1.5); return; } hp -= a; $('vign').style.opacity = Math.min(0.85, 0.35 + a / 300); if (hp <= 0) { hp = 0; dead = true; $('endT').textContent = 'พ่ายแพ้'; $('endT').style.color = '#ff6a6a'; $('end').style.display = 'flex'; } }
-const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) => explode(...a), push: v => { if (shield > 0) v.multiplyScalar(0.25); P.pos.add(v); P.pos.y = Math.max(3, P.pos.y); }, onDeath: () => { $('bossbar').style.display = 'none'; $('endT').textContent = 'ชนะแล้ว! ORBIVORE ถูกกำจัด'; $('endT').style.color = '#7fffb0'; $('end').style.display = 'flex'; document.exitPointerLock?.(); } };
+const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) => explode(...a), push: v => { if (shield > 0) v.multiplyScalar(0.25); P.pos.add(v); P.pos.y = Math.max(3, P.pos.y); }, onDeath: () => { toast('ORBIVORE ถูกกำจัด!'); } };
+const bosses = [];
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => { e.style.opacity = 0; }, 2500); }
+function pickBoss() { let best = null, bd = 1e12; for (const b of bosses) { if (!b.alive) continue; const d = b.pos.distanceTo(P.pos) + (b.dead ? 5000 : 0); if (d < bd) { bd = d; best = b; } } boss = best; }
 function summonBoss() {
-  if (!started || (boss && boss.alive)) return; if (boss) boss.dispose();
-  boss = new Boss(scene, bossCtx); boss.start(P.pos); $('bossbar').style.display = 'block'; sfx.boom(6, 1);
+  if (!started || bosses.filter(b => b.alive).length >= 12) return;
+  const b = new Boss(scene, bossCtx); b.start(P.pos, Math.random() * 6.28); bosses.push(b); pickBoss(); $('bossbar').style.display = 'block'; sfx.boom(6, 1);
 }
 $('endB').onclick = () => location.reload();
 
@@ -140,7 +143,7 @@ city.dustCb = (x, y, z, sp) => { if (dustBudget-- > 0) { fx.dust(x, Math.max(1, 
 function vol(pos) { return Math.max(0.05, 1 - camera.position.distanceTo(pos) / 700); }
 function explode(pos, R, force, pal = 'fire', big = false, noBoss = false) {
   const n = city.blast(pos, R, force);
-  if (!noBoss && boss && boss.alive && !boss.dead && pos.distanceTo(boss.pos) < boss.R + R * 0.5) { boss.damage(R * 45, pos); fx.burst(pos, 14, 50, 'fire', 3); }
+  if (!noBoss) for (const b of bosses) if (b.alive && !b.dead && pos.distanceTo(b.pos) < b.R + R * 0.5) { b.damage(R * 45, pos); fx.burst(pos, 14, 50, 'fire', 3); }
   fx.explosion(pos, R, pal);
   sfx.boom(R / 18, vol(pos));
   if (n > 3 && R >= 7 && Math.random() < (big ? 1 : 0.35)) fx.addFire(new THREE.Vector3(pos.x, Math.max(0, pos.y - 3), pos.z), 12 + Math.random() * 8);
@@ -947,7 +950,7 @@ function frame() {
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers.splice(i, 1)[0].fn; f(); } }
   }
   for (const f of city.fountains) if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) < 350) for (let q = 0; q < 5; q++) fx.add.emit(f.x + (Math.random() - .5) * 2, 5.5, f.z + (Math.random() - .5) * 2, (Math.random() - .5) * 5, 10 + Math.random() * 6, (Math.random() - .5) * 5, 1.1, 0.9, 0.3, [0.7, 1.2, 1.6], [0.3, 0.6, 1], 0.7, 0.3, 14);
-  if (boss && boss.alive && started) boss.update(dt);
+  if (started) { for (let i = bosses.length - 1; i >= 0; i--) { const b = bosses[i]; if (b.alive) b.update(dt); else { b.dispose(); bosses.splice(i, 1); } } pickBoss(); if (!boss) $('bossbar').style.display = 'none'; }
   if (started && !dead && hp < maxHp) hp = Math.min(maxHp, hp + 6 * raw);
   city.update(dt); fx.update(dt);
   // hud
@@ -962,4 +965,4 @@ function frame() {
 }
 frame();
 
-window.__g = { spawnDummies, dummies, setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
+window.__g = { bosses, spawnDummies, dummies, setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };

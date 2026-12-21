@@ -92,8 +92,8 @@ export class Boss {
     if (this.hp <= 0) { this.dead = true; this.state = 'dying'; this.dying = 0; this.attack = null; this.warn = ''; this.clearMarks(); this.ctx.sfx.rumble(5, 1); }
   }
   clearMarks() { for (const m of this.marks) this.scene.remove(m); this.marks = []; }
-  start(playerPos) {
-    const d = new THREE.Vector3(Math.sin(0.4), 0, -Math.cos(0.4)); this.pos.copy(playerPos).addScaledVector(d, 1000); this.pos.y = 520; this.state = 'intro'; this.t = 0;
+  start(playerPos, ang = 0.4) {
+    const d = new THREE.Vector3(Math.sin(ang), 0, -Math.cos(ang)); this.pos.copy(playerPos).addScaledVector(d, 1000); this.pos.y = 520; this.state = 'intro'; this.t = 0;
     this.ctx.fx.flash(0.7, '#ff9af0'); this.ctx.sfx.rumble(4, 1);
   }
 

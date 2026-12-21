@@ -76,7 +76,7 @@ body.touch #intro h1{font-size:34px}body.touch .sub{margin-bottom:14px;font-size
 </head>
 <body>
 <div id="game"></div><div id="flash"></div><div id="vign"></div>
-<div id="end"><h1 id="endT"></h1><button id="endB">เล่นใหม่</button></div>
+<div id="toast" style="position:fixed;top:70px;left:50%;transform:translateX(-50%);color:#7fffb0;font-size:22px;font-weight:700;text-shadow:0 0 12px #0f8;opacity:0;transition:opacity .4s;pointer-events:none;z-index:6"></div><div id="end"><h1 id="endT"></h1><button id="endB">เล่นใหม่</button></div>
 <div id="intro">
   <h1>HOLLOW KING</h1><div class="sub">CITYFALL — OPEN WORLD SANDBOX</div>
   <div class="hs"><div class="hc on" data-h="0"><b>HOLLOW KING</b><small>จอมเวทเกราะเหล็ก<br>พลังทำลายล้าง</small></div><div class="hc" data-h="1"><b>AURELIS</b><small>ผู้พิทักษ์มิติ<br>ประตู กระจก ย้อนเวลา</small></div><div class="hc" data-h="2"><b>TORVYN</b><small>เทพเจ้าสายฟ้า<br>ค้อน พายุ ฟ้าผ่า</small></div><div class="hc" data-h="3"><b>VESHA</b><small>แม่มดแห่งความจริง<br>เวทแดง ดูด ทุ่ม ทลาย</small></div><div class="hc" data-h="4"><b>MAGRUS</b><small>ไททันถุงมืออัญมณี<br>ดวงจันทร์ แผ่นดินไหว ดีดนิ้ว</small></div></div>
@@ -97,9 +97,9 @@ body.touch #intro h1{font-size:34px}body.touch .sub{margin-bottom:14px;font-size
   <div id="cross"></div><div id="slowmo">SLOW MOTION</div>
   <div id="bossbar"><div class="bname">ORBIVORE — ผู้กลืนดาวเคราะห์</div><div class="bmeter"><div id="bhp"></div></div><div id="bwarn"></div></div>
   <div id="hpwrap"><div id="hpbar"></div></div>
-  <div id="dum" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);color:#cfe;font-size:13px;background:#0008;padding:4px 12px;border-radius:12px;pointer-events:none"></div><button id="dumBtn" style="pointer-events:auto;z-index:5;position:fixed;top:12px;left:calc(50% + 120px);background:#0b3a22cc;color:#bfffd8;border:1px solid #6aff9a;border-radius:12px;padding:4px 12px;cursor:pointer;font-size:13px">🧍 เสกดัมมี่ (G)</button><div id="ptip"></div><div id="powers"></div>
+  <div id="dum" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);color:#cfe;font-size:13px;background:#0008;padding:4px 12px;border-radius:12px;pointer-events:none"></div><button id="dumBtn" style="pointer-events:auto;z-index:5;position:fixed;top:52px;left:calc(50% + 120px);background:#0b3a22cc;color:#bfffd8;border:1px solid #6aff9a;border-radius:12px;padding:4px 12px;cursor:pointer;font-size:13px">🧍 เสกดัมมี่ (G)</button><div id="ptip"></div><div id="powers"></div>
   <div id="touchui"><div id="joy"><div id="knob"></div></div><div class="tb" id="bFire">✦</div><div class="tb" id="bUp">▲</div><div class="tb" id="bDown">▼</div><div class="tb" id="bSlow">⏱</div><div class="tb" id="bHero" style="right:max(86px,calc(env(safe-area-inset-right) + 62px));bottom:192px;width:54px;height:54px;font-size:20px;border-color:#ffc850">⇄</div><div class="tb" id="bBoss" style="right:max(24px,env(safe-area-inset-right));bottom:192px;width:54px;height:54px;font-size:22px;border-color:#ff6ad8">👾</div><div class="tb" id="bDum" style="right:max(24px,env(safe-area-inset-right));bottom:132px;width:54px;height:54px;font-size:22px;border-color:#6aff9a">🧍</div><div class="tb" id="bTime" style="right:max(86px,calc(env(safe-area-inset-right) + 62px));bottom:132px;width:54px;height:54px;font-size:22px">☾</div></div>
-  <div id="keys">WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว · 1-6 เลือกพลัง · คลิกซ้ายใช้พลัง · F สโลว์ · N เวลา · B เรียกบอส · G เสกดัมมี่ · H สลับฮีโร่ · R รีเซ็ต · <span id="timeName"></span></div>
+  <div id="keys">WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว · 1-6 เลือกพลัง · คลิกซ้ายใช้พลัง · F สโลว์ · N เวลา · B เรียกบอส (ได้หลายตัว) · G เสกดัมมี่ · H สลับฮีโร่ · R รีเซ็ต · <span id="timeName"></span></div>
 </div>
 <script src="dist/game.js"></script>
 </body>
