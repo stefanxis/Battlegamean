@@ -588,6 +588,16 @@ export class City {
     return n;
   }
   slam(c, R, speed) { for (const set of [this.chunks, ...this.sets]) set.slam(c, R, speed); }
+  /** snap: detach a random fraction of everything within R; returns [set,i] pairs to be erased */
+  snap(c, R, frac) {
+    const out = [], S = this.chunks;
+    for (const b of this.buildings) {
+      if (b.alive <= 0 || Math.hypot(b.cx - c.x, b.cz - c.z) - b.r > R) continue; const end = b.base + b.count;
+      for (let i = b.base; i < end; i++) { if (S.state[i] !== 0 || Math.random() > frac) continue; const k = i * 3; if (Math.hypot(S.p[k] - c.x, S.p[k + 2] - c.z) > R) continue; if (this.detachChunk(i, 0, 1.5, 0, 0.2)) out.push([S, i]); }
+    }
+    for (const set of this.sets) for (let i = 0; i < set.n; i++) { if (set.state[i] !== 0 || Math.random() > frac) continue; const k = i * 3; if (Math.hypot(set.p[k] - c.x, set.p[k + 2] - c.z) < R && set.detach(i, 0, 1.5, 0, 0.2)) out.push([set, i]); }
+    return out;
+  }
   rewind(c, R) { const res = []; for (const set of [this.chunks, ...this.sets]) { for (const i of set.rewind(c, R)) res.push([set, i]); } return res; }
   stats() { return { destroyed: this.destroyed, total: this.total, pct: this.total ? this.destroyed / this.total : 0 }; }
 }
