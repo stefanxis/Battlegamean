@@ -12,7 +12,7 @@ export function makeHammer() {
 /* Original character: "Vaelor, the Hollow King" — horned iron visor, violet cloak, obsidian armor */
 export class Hero {
   constructor(scene, style = 'king') {
-    const mage = style === 'mage', storm = style === 'storm', witch = style === 'witch', titan = style === 'titan', plain = mage || storm || witch || titan;
+    const mage = style === 'mage', storm = style === 'storm', witch = style === 'witch', titan = style === 'titan', tech = style === 'tech', plain = mage || storm || witch || titan || tech;
     this.root = new THREE.Group(); scene.add(this.root);
     this.body = new THREE.Group(); this.root.add(this.body);
     const iron = new THREE.MeshStandardMaterial({ color: 0x2b2d36, metalness: 0.9, roughness: 0.32 });
@@ -25,6 +25,7 @@ export class Hero {
     if (storm) { iron.color.set(0x59647a); plate.color.set(0x8a94aa); cloth.color.set(0x24304e); cloth2.color.set(0x151c32); trim.color.set(0x66ccff); trim.emissive.set(0x2a9aff); this.glow.color.setRGB(1.3, 2.6, 4.4); }
     if (witch) { iron.color.set(0x5a0f1c); plate.color.set(0x9a1c30); cloth.color.set(0xb01030); cloth2.color.set(0x4a0614); trim.color.set(0xff5a7a); trim.emissive.set(0xff1040); this.glow.color.setRGB(3.6, 0.4, 0.9); }
     if (titan) { iron.color.set(0x6a4a96); plate.color.set(0xc9a23a); cloth.color.set(0x3a2a5a); cloth2.color.set(0x241540); trim.color.set(0xffd24a); trim.emissive.set(0xffa010); this.glow.color.setRGB(3.4, 1.0, 3.6); this.root.scale.setScalar(1.3); }
+    if (tech) { iron.color.set(0x2a3a52); plate.color.set(0xdfe7f2); plate.metalness = 1; plate.roughness = 0.18; cloth.color.set(0x1d4f9a); cloth2.color.set(0x12284a); trim.color.set(0x6ee8ff); trim.emissive.set(0x20b8ff); this.glow.color.setRGB(1.5, 3.4, 4.6); }
     if (mage) { iron.color.set(0xcdb880); plate.color.set(0xf1e4bd); cloth.color.set(0xefe6d2); cloth2.color.set(0x2c7c86); trim.color.set(0xffc850); trim.emissive.set(0xffa020); this.glow.color.setRGB(3.4, 2.4, 0.7); }
     const add = (p, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 
@@ -48,7 +49,7 @@ export class Hero {
     // head
     this.head = new THREE.Group(); this.head.position.set(0, 4.55, 0); this.body.add(this.head);
     const hood = add(this.head, new THREE.SphereGeometry(0.62, 16, 12), hoodMat, 0, 0.1, -0.05); hood.scale.set(1.05, 1.15, 1.05);
-    if (!storm && !witch && !titan) add(this.head, new THREE.ConeGeometry(0.55, 0.9, 12), cloth, 0, 0.9, -0.2).rotation.x = -0.35;
+    if (!storm && !witch && !titan && !tech) add(this.head, new THREE.ConeGeometry(0.55, 0.9, 12), cloth, 0, 0.9, -0.2).rotation.x = -0.35;
     const face = add(this.head, new THREE.SphereGeometry(0.42, 16, 12), witch ? new THREE.MeshStandardMaterial({ color: 0xe9c6b2, roughness: 0.7 }) : iron, 0, 0.05, 0.22); face.scale.set(0.9, 1.1, 0.9);
     add(this.head, new THREE.BoxGeometry(0.5, 0.28, 0.2), plate, 0, -0.22, 0.43); // jaw guard
     add(this.head, new THREE.BoxGeometry(0.08, 0.5, 0.1), plate, 0, 0.05, 0.6); // nose ridge
@@ -80,6 +81,21 @@ export class Hero {
       for (const sx of [-1, 1]) { const br = add(this.head, new THREE.ConeGeometry(0.2, 1.5, 6), hoodMat, sx * 0.25, -0.85, -0.5); br.rotation.x = Math.PI; }
       add(this.head, new THREE.TorusGeometry(0.5, 0.05, 6, 20), trim, 0, 0.45, 0.15).rotation.x = Math.PI / 2;
       this.hammer = makeHammer(); this.hammer.scale.setScalar(0.85); const hh = this.arms[1].hand; hh.add(this.hammer); this.hammer.position.set(0, -0.2, 0.05); this.hammer.rotation.set(Math.PI / 2 + 0.3, 0, 0);
+    }
+    if (tech) {
+      robe.visible = false; this.cape.visible = false; hood.visible = false; face.visible = false;
+      for (const sx of [-1, 1]) {
+        add(this.body, new THREE.CylinderGeometry(0.34, 0.26, 1.3, 10), plate, sx * 0.38, 1.85, 0); add(this.body, new THREE.CylinderGeometry(0.26, 0.22, 1.2, 10), iron, sx * 0.38, 0.65, 0);
+        add(this.body, new THREE.BoxGeometry(0.5, 0.3, 0.85), plate, sx * 0.38, 0.1, 0.12); add(this.body, new THREE.SphereGeometry(0.27, 8, 8), trim, sx * 0.38, 1.2, 0.1);
+        const th = add(this.body, new THREE.ConeGeometry(0.12, 0.5, 8), this.glow, sx * 0.38, -0.2, 0); th.rotation.x = Math.PI;
+      }
+      const rc = add(this.body, new THREE.CylinderGeometry(0.34, 0.34, 0.12, 20), this.glow, 0, 3.55, 0.5); rc.rotation.x = Math.PI / 2; rc.scale.set(1, 1, 1);
+      add(this.body, new THREE.TorusGeometry(0.4, 0.06, 8, 24), plate, 0, 3.55, 0.52);
+      for (let i = 0; i < 3; i++) add(this.body, new THREE.BoxGeometry(0.14, 0.7, 0.1), plate, (i - 1) * 0.3, 3.0, 0.52).rotation.z = (i - 1) * 0.2;
+      add(this.head, new THREE.BoxGeometry(0.86, 0.9, 0.9), plate, 0, 0.05, 0.05); add(this.head, new THREE.BoxGeometry(0.62, 0.62, 0.1), iron, 0, 0.12, 0.52);
+      add(this.head, new THREE.BoxGeometry(0.4, 0.5, 0.1), plate, 0, -0.15, 0.55);
+      for (const sx of [-1, 1]) { add(this.head, new THREE.BoxGeometry(0.2, 0.07, 0.06), this.glow, sx * 0.17, 0.2, 0.585); add(this.head, new THREE.BoxGeometry(0.09, 0.8, 0.85), plate, sx * 0.47, 0.05, 0.05); }
+      for (const a of this.arms) { const o = a.hand.getObjectByName('orb'); if (o) { o.scale.setScalar(2.2); } add(a.hand, new THREE.CylinderGeometry(0.17, 0.2, 0.1, 12), this.glow, 0, -0.52, 0.0); }
     }
     if (witch) {
       for (const sx of [-1, 1]) { const sp = add(this.head, new THREE.ConeGeometry(0.1, 1.1, 6), trim, sx * 0.4, 0.8, 0.05); sp.rotation.z = -sx * 0.55; const sp2 = add(this.head, new THREE.ConeGeometry(0.08, 0.7, 6), trim, sx * 0.18, 0.9, 0.1); sp2.rotation.z = -sx * 0.25; }
