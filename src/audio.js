@@ -9,8 +9,8 @@ export function initAudio() {
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 }
-function noise(dur, f0, f1, vol, type = 'lowpass', q = 1) {
-  if (!ctx) return;
+function noise(dur, f0, f1, vol0, type = 'lowpass', q = 1) {
+  if (!ctx) return; const vol = Math.max(0.0002, vol0 || 0);
   const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
   const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q;
   const g = ctx.createGain(); const t = ctx.currentTime;
@@ -18,8 +18,8 @@ function noise(dur, f0, f1, vol, type = 'lowpass', q = 1) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
 }
-function tone(type, f0, f1, dur, vol) {
-  if (!ctx) return;
+function tone(type, f0, f1, dur, vol0) {
+  if (!ctx) return; const vol = Math.max(0.0002, vol0 || 0);
   const o = ctx.createOscillator(); o.type = type; const g = ctx.createGain(); const t = ctx.currentTime;
   o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);

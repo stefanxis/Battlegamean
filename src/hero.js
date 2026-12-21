@@ -1,9 +1,18 @@
 import * as THREE from 'three';
 
+export function makeHammer() {
+  const g = new THREE.Group(), stone = new THREE.MeshStandardMaterial({ color: 0x4a5160, metalness: 0.6, roughness: 0.4 }), glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 2.6, 4.4) });
+  const h = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.6, 8), stone); h.position.y = 0.4; g.add(h);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.5, 14), stone); head.rotation.z = Math.PI / 2; head.position.y = 1.7; g.add(head);
+  for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.5, 10), stone); c.rotation.z = -sx * Math.PI / 2; c.position.set(sx * 1.0, 1.7, 0); g.add(c); const r = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.05, 6, 20), glow); r.rotation.y = Math.PI / 2; r.position.set(sx * 0.5, 1.7, 0); g.add(r); }
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), glow); pom.position.y = -0.95; g.add(pom);
+  return g;
+}
+
 /* Original character: "Vaelor, the Hollow King" — horned iron visor, violet cloak, obsidian armor */
 export class Hero {
   constructor(scene, style = 'king') {
-    const mage = style === 'mage';
+    const mage = style === 'mage', storm = style === 'storm';
     this.root = new THREE.Group(); scene.add(this.root);
     this.body = new THREE.Group(); this.root.add(this.body);
     const iron = new THREE.MeshStandardMaterial({ color: 0x2b2d36, metalness: 0.9, roughness: 0.32 });
@@ -12,6 +21,8 @@ export class Hero {
     const cloth2 = new THREE.MeshStandardMaterial({ color: 0x1d0f3d, roughness: 0.9, side: THREE.DoubleSide });
     const trim = new THREE.MeshStandardMaterial({ color: 0x4fe0d0, emissive: 0x20c0b0, emissiveIntensity: 1.2, metalness: 0.5, roughness: 0.3 });
     this.glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.5, 0.8, 3.6) });
+    const hoodMat = storm ? new THREE.MeshStandardMaterial({ color: 0xdfe3ea, roughness: 0.9 }) : cloth;
+    if (storm) { iron.color.set(0x59647a); plate.color.set(0x8a94aa); cloth.color.set(0x24304e); cloth2.color.set(0x151c32); trim.color.set(0x66ccff); trim.emissive.set(0x2a9aff); this.glow.color.setRGB(1.3, 2.6, 4.4); }
     if (mage) { iron.color.set(0xcdb880); plate.color.set(0xf1e4bd); cloth.color.set(0xefe6d2); cloth2.color.set(0x2c7c86); trim.color.set(0xffc850); trim.emissive.set(0xffa020); this.glow.color.setRGB(3.4, 2.4, 0.7); }
     const add = (p, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 
@@ -28,19 +39,20 @@ export class Hero {
     for (const s of [-1, 1]) {
       const pg = new THREE.Group(); pg.position.set(s * 0.98, 3.95, 0); this.body.add(pg);
       add(pg, new THREE.SphereGeometry(0.5, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), iron).scale.set(1.15, 1, 1);
-      if (!mage) { const sp = add(pg, new THREE.ConeGeometry(0.16, 0.9, 6), plate, s * 0.25, 0.45, 0); sp.rotation.z = -s * 0.5; }
+      if (storm) { const fur = add(pg, new THREE.SphereGeometry(0.62, 10, 8), new THREE.MeshStandardMaterial({ color: 0xc9ced8, roughness: 1 }), 0, 0.1, 0); fur.scale.set(1.2, 0.8, 1.1); }
+      if (!mage && !storm) { const sp = add(pg, new THREE.ConeGeometry(0.16, 0.9, 6), plate, s * 0.25, 0.45, 0); sp.rotation.z = -s * 0.5; }
       add(pg, new THREE.TorusGeometry(0.42, 0.045, 6, 16), trim, 0, 0.05, 0).rotation.x = HALF();
     }
     // head
     this.head = new THREE.Group(); this.head.position.set(0, 4.55, 0); this.body.add(this.head);
-    const hood = add(this.head, new THREE.SphereGeometry(0.62, 16, 12), cloth, 0, 0.1, -0.05); hood.scale.set(1.05, 1.15, 1.05);
-    add(this.head, new THREE.ConeGeometry(0.55, 0.9, 12), cloth, 0, 0.9, -0.2).rotation.x = -0.35;
+    const hood = add(this.head, new THREE.SphereGeometry(0.62, 16, 12), hoodMat, 0, 0.1, -0.05); hood.scale.set(1.05, 1.15, 1.05);
+    if (!storm) add(this.head, new THREE.ConeGeometry(0.55, 0.9, 12), cloth, 0, 0.9, -0.2).rotation.x = -0.35;
     const face = add(this.head, new THREE.SphereGeometry(0.42, 16, 12), iron, 0, 0.05, 0.22); face.scale.set(0.9, 1.1, 0.9);
     add(this.head, new THREE.BoxGeometry(0.5, 0.28, 0.2), plate, 0, -0.22, 0.43); // jaw guard
     add(this.head, new THREE.BoxGeometry(0.08, 0.5, 0.1), plate, 0, 0.05, 0.6); // nose ridge
     for (const s of [-1, 1]) {
       const eye = add(this.head, new THREE.BoxGeometry(0.2, 0.055, 0.06), this.glow, s * 0.17, 0.12, 0.6); eye.rotation.z = -s * 0.28;
-      if (!mage) { const horn = add(this.head, new THREE.ConeGeometry(0.1, 0.9, 6), plate, s * 0.46, 0.65, 0.05); horn.rotation.z = -s * 0.7; horn.rotation.x = -0.2; }
+      if (!mage && !storm) { const horn = add(this.head, new THREE.ConeGeometry(0.1, 0.9, 6), plate, s * 0.46, 0.65, 0.05); horn.rotation.z = -s * 0.7; horn.rotation.x = -0.2; }
     }
     add(this.head, new THREE.TorusGeometry(0.46, 0.04, 6, 16), trim, 0, 0.5, 0.2).rotation.x = HALF() - 0.2;
     // arms
@@ -61,6 +73,12 @@ export class Hero {
     const cg = new THREE.PlaneGeometry(2.2, 3.7, 8, 12); cg.translate(0, -1.85, 0);
     this.cape = new THREE.Mesh(cg, cloth2); this.cape.position.set(0, 4.15, -0.5); this.body.add(this.cape);
     this.capeBase = cg.attributes.position.array.slice();
+    if (storm) {
+      const beard = add(this.head, new THREE.ConeGeometry(0.36, 0.95, 8), hoodMat, 0, -0.6, 0.38); beard.rotation.x = Math.PI - 0.15;
+      for (const sx of [-1, 1]) { const br = add(this.head, new THREE.ConeGeometry(0.2, 1.5, 6), hoodMat, sx * 0.25, -0.85, -0.5); br.rotation.x = Math.PI; }
+      add(this.head, new THREE.TorusGeometry(0.5, 0.05, 6, 20), trim, 0, 0.45, 0.15).rotation.x = Math.PI / 2;
+      this.hammer = makeHammer(); this.hammer.scale.setScalar(0.85); const hh = this.arms[1].hand; hh.add(this.hammer); this.hammer.position.set(0, -0.2, 0.05); this.hammer.rotation.set(Math.PI / 2 + 0.3, 0, 0);
+    }
     if (mage) {
       add(this.head, new THREE.SphereGeometry(0.09, 10, 8), this.glow, 0, 0.42, 0.58);
       this.halo = new THREE.Group(); this.halo.position.set(0, 4.3, -1.3); this.body.add(this.halo);

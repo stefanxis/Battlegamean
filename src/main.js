@@ -6,7 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { City, buildSky } from './city.js';
 import { FX, PAL } from './fx.js';
-import { Hero } from './hero.js';
+import { Hero, makeHammer } from './hero.js';
 import { Boss } from './boss.js';
 import { initAudio, sfx, beamHum } from './audio.js';
 
@@ -31,7 +31,7 @@ const hemi = new THREE.HemisphereLight(0x8aa0d8, 0x40302c, 1.0); scene.add(hemi)
 
 const city = new City(scene, undefined, { lite: IS_TOUCH });
 const fx = new FX(scene, camera, renderer);
-const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage')]; heroes[1].root.visible = false; let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
+const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm')]; heroes[1].root.visible = false; heroes[2].root.visible = false; let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -64,6 +64,13 @@ const HEROES = [
     { name: 'Hourglass Rewind', th: 'ย้อนเวลา — ฟื้นอาคารที่พังและรักษาตัวเอง', icon: '⧖', cd: 10, col: [3.4, 2.8, 1.2] },
     { name: 'Aegis Mandala', th: 'โล่มณฑล — อมตะชั่วคราว สะท้อนลูกพลังบอส', icon: '❂', cd: 14, col: [3.4, 2.4, 0.7] },
     { name: 'Eclipse Ring', th: 'วงแหวนสุริยุปราคา — เสาแสงถล่มจากฟ้า', icon: '☀', cd: 16, col: [3.6, 2.6, 0.8] } ] },
+  { name: 'TORVYN', powers: [
+    { name: 'Bolt Volley', th: 'ฟ้าผ่ารัว — กดค้างเรียกสายฟ้าลงตรงเป้า', icon: '⚡', cd: 0, col: [1.6, 2.6, 4.4], hold: true },
+    { name: 'Hammer Throw', th: 'ขว้างค้อนศึก — ระเบิดฟ้าผ่าแล้วค้อนบินกลับ', icon: '🔨', cd: 3.5, col: [1.6, 2.6, 4.4] },
+    { name: 'Tempest', th: 'เมฆพายุ — ฟ้าผ่ากระหน่ำทั้งย่าน', icon: '⛈', cd: 9, col: [1.2, 2, 3.6] },
+    { name: 'Thunderclap', th: 'เสียงฟ้าร้อง — คลื่นเสียงผลักเมืองทุกระดับความสูง', icon: '◉', cd: 6, col: [2.4, 3.2, 4.4] },
+    { name: 'Storm Dash', th: 'พุ่งสายฟ้า — ทะลุอาคารเป็นแนวยาว อมตะชั่วขณะ', icon: '➤', cd: 4.5, col: [2.4, 3.2, 4.4] },
+    { name: "Heaven's Wrath", th: 'พิพากษาจากฟ้า — เสาสายฟ้ามหึมาและลูกโซ่', icon: '☄', cd: 15, col: [2.8, 3.4, 4.4] } ] },
 ];
 let POWERS = HEROES[0].powers;
 let sel = 0; const cdT = new Array(6).fill(0);
@@ -103,8 +110,8 @@ applyTime(0);
 
 /* ---------- player health & boss ---------- */
 let hp = 1000; const maxHp = 1000; let dead = false, aimBoss = false;
-let shield = 0;
-function hurtPlayer(a) { if (dead) return; if (shield > 0) { fx.burst(P.pos, 6, 40, 'gold', 1.5); return; } hp -= a; $('vign').style.opacity = Math.min(0.85, 0.35 + a / 300); if (hp <= 0) { hp = 0; dead = true; $('endT').textContent = 'พ่ายแพ้'; $('endT').style.color = '#ff6a6a'; $('end').style.display = 'flex'; } }
+let shield = 0, invuln = 0;
+function hurtPlayer(a) { if (dead || invuln > 0) return; if (shield > 0) { fx.burst(P.pos, 6, 40, 'gold', 1.5); return; } hp -= a; $('vign').style.opacity = Math.min(0.85, 0.35 + a / 300); if (hp <= 0) { hp = 0; dead = true; $('endT').textContent = 'พ่ายแพ้'; $('endT').style.color = '#ff6a6a'; $('end').style.display = 'flex'; } }
 const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) => explode(...a), push: v => { if (shield > 0) v.multiplyScalar(0.25); P.pos.add(v); P.pos.y = Math.max(3, P.pos.y); }, onDeath: () => { $('bossbar').style.display = 'none'; $('endT').textContent = 'ชนะแล้ว! ORBIVORE ถูกกำจัด'; $('endT').style.color = '#7fffb0'; $('end').style.display = 'flex'; document.exitPointerLock?.(); } };
 function summonBoss() {
   if (!started || (boss && boss.alive)) return; if (boss) boss.dispose();
@@ -464,6 +471,124 @@ function updateEclipses(dt) {
 }
 void goldTex;
 
+/* ================= TORVYN powers ================= */
+let voltOn = false, voltTick = 0; const BOLT = [2.4, 3.2, 4.6];
+function updateVolley(dt) {
+  if (!voltOn || !started) return; voltTick -= dt; if (voltTick > 0) return; voltTick = 0.1;
+  let pt; if (aimBoss && boss && boss.alive) { const rd = new THREE.Vector3(Math.random() - .5, Math.random() * .6 - .2, Math.random() - .5).normalize(); pt = boss.pos.clone().addScaledVector(rd, boss.R * 0.95); }
+  else { pt = aim.clone(); pt.x += (Math.random() - .5) * 22; pt.z += (Math.random() - .5) * 22; const h = city.raycast(new THREE.Vector3(pt.x, 500, pt.z), new THREE.Vector3(0, -1, 0), 520, 3); if (h) pt.copy(h.point); }
+  const top = new THREE.Vector3(pt.x + (Math.random() - .5) * 40, Math.max(pt.y + 260, 300), pt.z + (Math.random() - .5) * 40);
+  fx.addBolt(top, pt, BOLT, 0.2, 0, 0.06, 1.1); fx.addBolt(hero.handPos(Math.random() < .5 ? 0 : 1), hero.handPos(2).add(new THREE.Vector3((Math.random() - .5) * 10, 4 + Math.random() * 6, (Math.random() - .5) * 10)), BOLT, 0.12, 0, 0.2, 0.5);
+  city.blast(pt, 9, 40); fx.explosion(pt, 6, 'bolt', { noRing: true }); fx.flashLight(pt, 0x88bbff, 120, 0.15); fx.doShake(0.25);
+  if (boss && boss.alive && boss.contains(pt, 14)) boss.damage(48, pt);
+  if (Math.random() < 0.4) sfx.zap(0.35);
+}
+
+const hammers = [];
+function castHammer() {
+  const o = hero.handPos(1), tgt = aim.clone(), dir = tgt.clone().sub(o), dist = dir.length(); dir.normalize();
+  const m = makeHammer(); m.scale.setScalar(2.6); m.position.copy(o); scene.add(m); if (hero.hammer) hero.hammer.visible = false;
+  hammers.push({ m, dir, dist, travel: 0, back: false, t: 0 }); sfx.whoosh(0.8);
+}
+function updateHammers(dt) {
+  for (let i = hammers.length - 1; i >= 0; i--) {
+    const H = hammers[i], p = H.m.position; H.t += dt;
+    if (!H.back) {
+      const step = 420 * dt, steps = 3; let hit = false;
+      for (let k = 0; k < steps && !hit; k++) { p.addScaledVector(H.dir, step / steps); H.travel += step / steps; if (p.y <= 1 || city.solidAt(p.x, p.y, p.z) !== null || (boss && boss.alive && boss.contains(p)) || H.travel >= H.dist) hit = true; }
+      H.m.rotation.set(H.t * 22, 0, 0); H.m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), H.dir); H.m.rotateY(H.t * 25);
+      for (let k = 0; k < 6; k++) fx.add.emit(p.x, p.y, p.z, (Math.random() - .5) * 20, (Math.random() - .5) * 20, (Math.random() - .5) * 20, 0.35, 3, 0.2, [1.6, 2.6, 4.4], [0.2, 0.4, 1], 0.9, 1, 0);
+      if (Math.random() < 0.5) fx.addBolt(p.clone(), p.clone().add(new THREE.Vector3((Math.random() - .5) * 22, (Math.random() - .5) * 22, (Math.random() - .5) * 22)), BOLT, 0.1, 0, 0.1, 0.4);
+      if (hit) {
+        const at = p.clone(); explode(at, 30, 90, 'bolt', true); fx.addRing(new THREE.Vector3(at.x, Math.max(1, at.y * 0.2), at.z), 0x99ccff, 80, 0.8); fx.flash(0.4, '#cfe8ff');
+        for (let n = 0; n < 7; n++) { const nx = city.randomTarget(at, 70); if (!nx) continue; fx.addBolt(at, nx, BOLT, 0.3, n * 0.05, 0.1, 1); later(n * 0.05, () => { city.blast(nx, 11, 45); fx.explosion(nx, 7, 'bolt'); }); }
+        H.back = true; sfx.zap(1);
+      }
+    } else {
+      const to = hero.handPos(1).sub(p), d = to.length(); p.addScaledVector(to.normalize(), Math.min(d, 520 * dt)); H.m.rotateY(dt * 20);
+      fx.add.emit(p.x, p.y, p.z, 0, 0, 0, 0.3, 3, 0.2, [1.6, 2.6, 4.4], [0.2, 0.4, 1], 0.8, 0, 0);
+      if (d < 4) { scene.remove(H.m); hammers.splice(i, 1); if (hero.hammer) hero.hammer.visible = true; fx.burst(hero.handPos(1), 12, 40, 'bolt', 1.5); }
+    }
+  }
+}
+
+const tempests = [];
+function castTempest() { tempests.push({ c: aim.clone(), t: 0, dur: 6.5, tick: 0, boss: aimBoss }); sfx.rumble(6.5, 0.8); sfx.whoosh(0.8); }
+function updateTempests(dt) {
+  for (let i = tempests.length - 1; i >= 0; i--) {
+    const T = tempests[i]; T.t += dt; T.tick -= dt; const cy = Math.max(T.c.y + 230, 260), fade = Math.min(1, T.t / 0.8) * Math.min(1, (T.dur - T.t) / 0.8 + 0.2);
+    for (let n = 0; n < 30; n++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 150; const g = 0.05 + Math.random() * 0.05; fx.smoke.emit(T.c.x + Math.cos(a) * r, cy + (Math.random() - .5) * 20, T.c.z + Math.sin(a) * r, -Math.sin(a) * 18, 0, Math.cos(a) * 18, 2.2, 45, 70, [g * 1.2, g * 1.3, g * 1.8], [g, g * 1.1, g * 1.5], 0.9 * fade, 0.3, 0); }
+    if (Math.random() < 0.3) fx.flashLight(new THREE.Vector3(T.c.x, cy - 20, T.c.z), 0x88bbff, 500, 0.12);
+    if (T.t < T.dur - 0.3 && T.tick <= 0) {
+      T.tick = 0.13; let pt;
+      if (T.boss && boss && boss.alive && Math.random() < 0.6) { const rd = new THREE.Vector3(Math.random() - .5, Math.random() * .6 - .2, Math.random() - .5).normalize(); pt = boss.pos.clone().addScaledVector(rd, boss.R * 0.95); }
+      else { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 125; pt = new THREE.Vector3(T.c.x + Math.cos(a) * r, 0, T.c.z + Math.sin(a) * r); const h = city.raycast(new THREE.Vector3(pt.x, 480, pt.z), new THREE.Vector3(0, -1, 0), 500, 3); if (h) pt.copy(h.point); }
+      fx.addBolt(new THREE.Vector3(pt.x + (Math.random() - .5) * 40, cy, pt.z + (Math.random() - .5) * 40), pt, BOLT, 0.25, 0, 0.07, 1.3);
+      explode(pt, 14, 52, 'bolt', false); sfx.zap(0.5 * vol(pt));
+    }
+    if (T.t >= T.dur) tempests.splice(i, 1);
+  }
+}
+
+const claps = [];
+function castClap() {
+  const c = P.pos.clone(); claps.push({ c, t: 0, dur: 1.1, R: 0, maxR: 260, hit: false });
+  fx.addRing(new THREE.Vector3(c.x, 1, c.z), 0xcfe8ff, 260, 1.1); fx.addRing(new THREE.Vector3(c.x, 1, c.z), 0x77aaff, 200, 0.9); fx.addRing(c.clone(), 0xffffff, 120, 0.7, true);
+  fx.explosion(c.clone(), 14, 'bolt'); fx.flash(0.7, '#fff'); fx.doShake(2.2); sfx.boom(4, 1); sfx.zap(1);
+}
+function updateClaps(dt) {
+  for (let i = claps.length - 1; i >= 0; i--) {
+    const k = claps[i]; k.t += dt; const prev = k.R; k.R = k.maxR * (1 - (1 - Math.min(1, k.t / k.dur)) ** 2);
+    city.shockBand(k.c, prev - 3, k.R + 5, 700, 62);
+    for (let n = 0; n < 80; n++) { const a = Math.random() * 6.28; fx.add.emit(k.c.x + Math.cos(a) * k.R, Math.random() * 140, k.c.z + Math.sin(a) * k.R, Math.cos(a) * 30, 6, Math.sin(a) * 30, 0.4, 5, 0.4, [2.4, 3.2, 4.4], [0.2, 0.4, 1], 0.7, 1, 0); }
+    if (Math.random() < 0.5) fx.addBolt(new THREE.Vector3(k.c.x, k.c.y, k.c.z), new THREE.Vector3(k.c.x + Math.cos(Math.random() * 6.28) * k.R, 2, k.c.z + Math.sin(Math.random() * 6.28) * k.R), BOLT, 0.12, 0, 0.12, 0.8);
+    if (boss && boss.alive && !k.hit && Math.abs(Math.hypot(boss.pos.x - k.c.x, boss.pos.z - k.c.z) - k.R) < boss.R) { k.hit = true; boss.damage(3500, boss.pos); fx.explosion(boss.pos.clone().setY(boss.pos.y - 60), 28, 'bolt'); }
+    fx.doShake(0.7 * (1 - k.t / k.dur) + 0.1);
+    if (k.t >= k.dur) claps.splice(i, 1);
+  }
+}
+
+let dashD = null;
+function castDash() {
+  dashD = { t: 0, dur: 0.38, dir: look.clone().normalize(), bossHit: false }; invuln = 0.55; sfx.zap(1); sfx.whoosh(1); fx.flash(0.35, '#cfe8ff');
+}
+function updateDash(dt) {
+  invuln = Math.max(0, invuln - dt); if (!dashD) return;
+  const D = dashD; D.t += dt; const prev = P.pos.clone(); P.pos.addScaledVector(D.dir, 720 * dt); P.pos.y = Math.max(3, P.pos.y); P.vel.copy(D.dir).multiplyScalar(60);
+  fx.addBolt(prev, P.pos.clone(), BOLT, 0.35, 0, 0.1, 1.5); fx.addBolt(prev.clone().add(new THREE.Vector3(0, 2, 0)), P.pos.clone().add(new THREE.Vector3((Math.random() - .5) * 8, (Math.random() - .5) * 8, (Math.random() - .5) * 8)), BOLT, 0.25, 0, 0.2, 1);
+  const at = P.pos.clone(); at.y = Math.max(at.y - 6, 4); city.blast(at, 18, 55); fx.explosion(at, 8, 'bolt', { noRing: true }); fx.doShake(0.9);
+  if (boss && boss.alive && !D.bossHit && boss.contains(P.pos, 10)) { D.bossHit = true; boss.damage(1800, P.pos); }
+  if (D.t >= D.dur) dashD = null;
+}
+
+const wraths = [];
+function castWrath() {
+  const c = aim.clone(); const col = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 5, 6), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  col.scale.set(1, 700, 1); col.position.set(c.x, c.y + 350, c.z); col.visible = false; scene.add(col);
+  const mark = new THREE.Mesh(new THREE.RingGeometry(48, 54, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 2.6, 4.4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); mark.position.set(c.x, Math.max(c.y, 0) + 1, c.z); scene.add(mark);
+  wraths.push({ c, col, mark, t: 0, done: false, onBoss: aimBoss }); sfx.charge(1.9, 1); sfx.rumble(3, 1);
+}
+function updateWraths(dt) {
+  for (let i = wraths.length - 1; i >= 0; i--) {
+    const w = wraths[i]; w.t += dt;
+    if (!w.done) {
+      const k = w.t / 1.9; w.mark.material.opacity = 0.5 + Math.sin(w.t * 18) * 0.4; w.mark.rotation.y += dt;
+      for (let n = 0; n < 3; n++) { const a = Math.random() * 6.28, r = Math.random() * 120; fx.addBolt(new THREE.Vector3(w.c.x + Math.cos(a) * r, 380, w.c.z + Math.sin(a) * r), new THREE.Vector3(w.c.x + Math.cos(a) * r * 0.6, w.c.y + 250, w.c.z + Math.sin(a) * r * 0.6), BOLT, 0.12, 0, 0.12, 0.8); }
+      fx.flashLight(new THREE.Vector3(w.c.x, 200, w.c.z), 0x88bbff, 300 * k, 0.1); fx.doShake(0.2 + k * 0.8);
+      if (w.t >= 1.9) {
+        w.done = true; w.t = 0; w.col.visible = true; scene.remove(w.mark);
+        explode(w.c.clone(), 72, 125, 'bolt', true); fx.addRing(new THREE.Vector3(w.c.x, 1, w.c.z), 0xcfe8ff, 220, 1.3); fx.addRing(new THREE.Vector3(w.c.x, 1, w.c.z), 0xffffff, 140, 0.9); fx.addRing(new THREE.Vector3(w.c.x, 60, w.c.z), 0x99ccff, 160, 1.0);
+        fx.flash(1, '#e8f4ff'); fx.doShake(3.5); sfx.boom(6, 1); sfx.zap(1);
+        if (w.onBoss && boss && boss.alive) boss.damage(5000, boss.pos);
+        for (let n = 0; n < 22; n++) { const nx = city.randomTarget(w.c, 170); if (!nx) continue; fx.addBolt(w.c.clone().setY(w.c.y + 6), nx, BOLT, 0.4, n * 0.05, 0.12, 1.4); later(n * 0.05, () => { explode(nx.clone(), 12, 45, 'bolt', false); }); }
+      }
+    } else {
+      const k = w.t / 1.0; w.col.scale.x = w.col.scale.z = Math.max(1, 46 * (1 - k * 0.7)); w.col.material.opacity = Math.max(0, 0.95 - k);
+      if (k >= 1) { scene.remove(w.col); wraths.splice(i, 1); }
+    }
+  }
+}
+
 function cast(i) {
   if (!started) return;
   if (cdT[i] > 0) return;
@@ -471,7 +596,7 @@ function cast(i) {
   CASTS[heroIdx][i]?.();
 }
 let castHold = 0;
-const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse]];
+const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath]];
 
 /* ---------- input ---------- */
 addEventListener('keydown', e => {
@@ -481,7 +606,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') location.reload();
   if (e.code === 'KeyN') applyTime((timeIdx + 1) % 3);
   if (e.code === 'KeyB') summonBoss();
-  if (e.code === 'KeyH' && started) setHero(1 - heroIdx);
+  if (e.code === 'KeyH' && started) setHero((heroIdx + 1) % 3);
   if (e.code === 'KeyQ') select((sel + 5) % 6); if (e.code === 'KeyE') select((sel + 1) % 6);
   if (['Space', 'ControlLeft'].includes(e.code)) e.preventDefault();
 });
@@ -529,7 +654,7 @@ const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, lk = { id: null, x: 0, y: 0 
   hold('bFire', () => { mouseDown = true; if (sel !== 0) cast(sel); }, () => { mouseDown = false; });
   hold('bUp', () => { keys.Space = true; }, () => { keys.Space = false; });
   hold('bDown', () => { keys.KeyC = true; }, () => { keys.KeyC = false; });
-  hold('bHero', () => { if (started) setHero(1 - heroIdx); }, () => {});
+  hold('bHero', () => { if (started) setHero((heroIdx + 1) % 3); }, () => {});
   hold('bBoss', () => summonBoss(), () => {});
   hold('bTime', () => applyTime((timeIdx + 1) % 3), () => {});
   let slow = false; hold('bSlow', () => { slow = !slow; timeScale = slow ? 0.25 : 1; $('slowmo').style.opacity = slow ? 1 : 0; }, () => {});
@@ -598,7 +723,7 @@ function frame() {
   // casting
   if (started) {
     cdT.forEach((v, i) => { if (v > 0) cdT[i] = Math.max(0, v - dt); });
-    const held = mouseDown && POWERS[sel].hold && locked !== false; beam.on = held && heroIdx === 0; sparksOn = held && heroIdx === 1;
+    const held = mouseDown && POWERS[sel].hold && locked !== false; beam.on = held && heroIdx === 0; sparksOn = held && heroIdx === 1; voltOn = held && heroIdx === 2;
     if (window.__demo && window.__demo.beam) beam.on = true;
     if (castHold > 0) castHold -= raw; hero.castTarget = (castHold > 0 || held) ? 1 : 0;
     if (!held && castHold <= 0) hero.setCasting(false);
@@ -608,7 +733,7 @@ function frame() {
   hero.update(dt || 0.0001, P.yaw + Math.PI, P.vel, aim);
   hero.root.updateMatrixWorld(true);
   if (started || window.__demo) {
-    updateBeam(dt); updateSparks(dt); updateGates(dt); updateFolds(dt); updateRewinds(dt); updateAegis(dt); updateEclipses(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
+    updateBeam(dt); updateSparks(dt); updateVolley(dt); updateHammers(dt); updateTempests(dt); updateClaps(dt); updateDash(dt); updateWraths(dt); updateGates(dt); updateFolds(dt); updateRewinds(dt); updateAegis(dt); updateEclipses(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers.splice(i, 1)[0].fn; f(); } }
   }
   for (const f of city.fountains) if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) < 350) for (let q = 0; q < 5; q++) fx.add.emit(f.x + (Math.random() - .5) * 2, 5.5, f.z + (Math.random() - .5) * 2, (Math.random() - .5) * 5, 10 + Math.random() * 6, (Math.random() - .5) * 5, 1.1, 0.9, 0.3, [0.7, 1.2, 1.6], [0.3, 0.6, 1], 0.7, 0.3, 14);
