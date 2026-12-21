@@ -11,7 +11,9 @@ import { initAudio, sfx, beamHum } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+if (IS_TOUCH) document.body.classList.add('touch');
+renderer.setPixelRatio(IS_TOUCH ? 1 : Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
 $('game').appendChild(renderer.domElement);
@@ -308,10 +310,35 @@ document.addEventListener('pointerlockchange', () => {
   if (started) $('pause').style.display = locked ? 'none' : 'flex';
 });
 function start() {
-  initAudio(); started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block';
-  renderer.domElement.requestPointerLock?.();
+  initAudio(); started = true;
+  if (IS_TOUCH) { locked = true; try { (document.documentElement.requestFullscreen?.() || Promise.resolve()).catch(() => {}); screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) {} } $('intro').style.display = 'none'; $('hud').style.display = 'block';
+  if (!IS_TOUCH) renderer.domElement.requestPointerLock?.();
 }
 $('startBtn').onclick = start; $('resume').onclick = () => renderer.domElement.requestPointerLock?.();
+
+/* ---------- touch controls ---------- */
+const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, lk = { id: null, x: 0, y: 0 };
+{
+  const jEl = $('joy'), knob = $('knob'), opt = { passive: false };
+  const moveJoy = t => { let dx = t.clientX - joy.cx, dy = t.clientY - joy.cy; const R = 52, l = Math.hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l; } joy.x = dx / R; joy.y = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`; keys.ShiftLeft = keys.ShiftLeft && false; if (l > R * 1.25) keys.ShiftLeft = true; };
+  jEl.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; joy.id = t.identifier; const r = jEl.getBoundingClientRect(); joy.cx = r.left + r.width / 2; joy.cy = r.top + r.height / 2; moveJoy(t); }, opt);
+  const cv = renderer.domElement;
+  cv.addEventListener('touchstart', e => { e.preventDefault(); if (!started) return; const t = e.changedTouches[0]; if (lk.id === null) { lk.id = t.identifier; lk.x = t.clientX; lk.y = t.clientY; } }, opt);
+  addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joy.id) { e.preventDefault(); moveJoy(t); }
+      else if (t.identifier === lk.id) { e.preventDefault(); P.yaw -= (t.clientX - lk.x) * 0.0055; P.pitch = THREE.MathUtils.clamp(P.pitch - (t.clientY - lk.y) * 0.0055, -1.3, 1.3); lk.x = t.clientX; lk.y = t.clientY; }
+    }
+  }, opt);
+  const end = e => { for (const t of e.changedTouches) { if (t.identifier === joy.id) { joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; keys.ShiftLeft = false; } if (t.identifier === lk.id) lk.id = null; } };
+  addEventListener('touchend', end); addEventListener('touchcancel', end);
+  const hold = (id, on, off) => { const el = $(id); el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('down'); on(); }, opt); const up = e => { e.preventDefault(); el.classList.remove('down'); off(); }; el.addEventListener('touchend', up, opt); el.addEventListener('touchcancel', up, opt); };
+  hold('bFire', () => { mouseDown = true; if (sel !== 0) cast(sel); }, () => { mouseDown = false; });
+  hold('bUp', () => { keys.Space = true; }, () => { keys.Space = false; });
+  hold('bDown', () => { keys.KeyC = true; }, () => { keys.KeyC = false; });
+  let slow = false; hold('bSlow', () => { slow = !slow; timeScale = slow ? 0.25 : 1; $('slowmo').style.opacity = slow ? 1 : 0; }, () => {});
+  document.addEventListener('gesturestart', e => e.preventDefault());
+}
 
 /* ---------- minimap ---------- */
 const mm = $('mini').getContext('2d');
@@ -336,6 +363,7 @@ function frame() {
     const want = new THREE.Vector3();
     if (keys.KeyW) want.add(fwd); if (keys.KeyS) want.sub(fwd); if (keys.KeyD) want.add(right); if (keys.KeyA) want.sub(right);
     if (want.lengthSq() > 0) want.normalize();
+    if (joy.id !== null) { const m = Math.min(1, Math.hypot(joy.x, joy.y)); const d = fwd.clone().multiplyScalar(-joy.y).addScaledVector(right, joy.x); if (d.lengthSq() > 0) want.copy(d.normalize().multiplyScalar(m)); }
     const spd = keys.ShiftLeft || keys.ShiftRight ? 120 : 42;
     want.multiplyScalar(spd); if (keys.Space) want.y += 46; if (keys.ControlLeft || keys.KeyC) want.y -= 46;
     P.vel.lerp(want, Math.min(1, raw * 5));
