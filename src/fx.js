@@ -118,6 +118,7 @@ export class FX {
       scene.add(l); this.lights.push({ l, t: 0, dur: 1, peak: 0 });
     }
     this.shake = 0;
+    this.glows = [];
     this.fires = [];
     this.bolts = [];
     this.decals = [];
@@ -133,6 +134,14 @@ export class FX {
     this.uScale = (h / 2) / Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
     this.add.uniforms.uScale.value = this.uScale;
     this.smoke.uniforms.uScale.value = this.uScale;
+    for (const g of this.glows) g.material.uniforms.uScale.value = this.uScale;
+  }
+  makeGlow(positions, color, size, alpha = 0.9) {
+    const n = positions.length / 3, g = new THREE.BufferGeometry(), col = new Float32Array(n * 4), sz = new Float32Array(n).fill(size);
+    for (let i = 0; i < n; i++) { col[i * 4] = color[0]; col[i * 4 + 1] = color[1]; col[i * 4 + 2] = color[2]; col[i * 4 + 3] = alpha; }
+    g.setAttribute('position', new THREE.BufferAttribute(positions, 3)); g.setAttribute('col', new THREE.BufferAttribute(col, 4)); g.setAttribute('size', new THREE.BufferAttribute(sz, 1));
+    const m = new THREE.ShaderMaterial({ uniforms: { uScale: { value: this.uScale } }, vertexShader: VERT, fragmentShader: FRAG_ADD, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.visible = false; this.scene.add(pts); this.glows.push(pts); return pts;
   }
 
   flashLight(pos, color, peak, dur) {

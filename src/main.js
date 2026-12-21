@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { City, buildSky } from './city.js';
 import { FX, PAL } from './fx.js';
 import { Hero } from './hero.js';
+import { Boss } from './boss.js';
 import { initAudio, sfx, beamHum } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -20,15 +21,15 @@ $('game').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const SUN = new THREE.Vector3(0.5, 0.2, -0.85).normalize();
-scene.fog = new THREE.Fog(0xe9a273, 260, 1900);
-const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.5, 5000);
+scene.fog = new THREE.Fog(0xe9a273, 300, 4200);
+const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 1, 9000);
 const pm = new THREE.PMREMGenerator(renderer);
 scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.35;
-buildSky(scene, SUN);
+const sky = buildSky(scene);
 const sun = new THREE.DirectionalLight(0xffb070, 2.8); sun.position.copy(SUN).multiplyScalar(600); scene.add(sun);
-scene.add(new THREE.HemisphereLight(0x8aa0d8, 0x40302c, 1.0));
+const hemi = new THREE.HemisphereLight(0x8aa0d8, 0x40302c, 1.0); scene.add(hemi);
 
-const city = new City(scene);
+const city = new City(scene, undefined, { lite: IS_TOUCH });
 const fx = new FX(scene, camera, renderer);
 const hero = new Hero(scene);
 
@@ -42,10 +43,10 @@ addEventListener('resize', () => {
 });
 
 /* ---------- state ---------- */
-const P = { pos: new THREE.Vector3(0, 50, 210), vel: new THREE.Vector3(), yaw: 0, pitch: -0.18, dist: 17 };
+const P = { pos: new THREE.Vector3(0, 110, 60), vel: new THREE.Vector3(), yaw: 0, pitch: -0.18, dist: 17 };
 const keys = {}; let mouseDown = false, started = false, locked = false, timeScale = 1, camShake = new THREE.Vector3();
 const look = new THREE.Vector3(), camTarget = new THREE.Vector3();
-let aim = new THREE.Vector3(), aimHit = false;
+let aim = new THREE.Vector3(), aimHit = false; let boss = null;
 const timers = []; const later = (t, fn) => timers.push({ t, fn });
 
 const POWERS = [
@@ -66,12 +67,40 @@ POWERS.forEach((p, i) => {
 function select(i) { sel = i; document.querySelectorAll('.slot').forEach((e, k) => e.classList.toggle('on', k === i)); $('ptip').textContent = POWERS[i].th; sfx.select(); }
 select(0);
 
+/* ---------- time of day ---------- */
+const lamps = fx.makeGlow(city.lamps, [2.4, 1.6, 0.8], 3.2, 0.8);
+const TIMES = [
+  { name: 'พระอาทิตย์ตก', sun: [0.5, 0.2, -0.85], sunCol: 0xffb070, sunI: 2.8, hs: 0x8aa0d8, hg: 0x40302c, hI: 1.0, fog: 0xe9a273, exp: 0.95, win: 1.1, env: 0.35, bloom: 0.85, lamps: true, sky: { horizon: [1, .62, .36], mid: [.55, .38, .58], top: [.08, .12, .3], cloudA: [.95, .5, .35], cloudB: [.4, .28, .45], stars: .7, sunGlow: 1 } },
+  { name: 'กลางคืน', sun: [-0.4, 0.5, -0.7], sunCol: 0x7a9aff, sunI: 0.55, hs: 0x2a3a70, hg: 0x10101a, hI: 0.6, fog: 0x0b1030, exp: 1.0, win: 0.95, env: 0.08, bloom: 0.6, lamps: true, sky: { horizon: [.12, .14, .3], mid: [.04, .05, .15], top: [.01, .015, .05], cloudA: [.14, .16, .3], cloudB: [.06, .07, .15], stars: 1.2, sunGlow: .25 } },
+  { name: 'กลางวัน', sun: [0.4, 0.75, -0.5], sunCol: 0xfff2dd, sunI: 3.2, hs: 0xbcd4ff, hg: 0x6a6a60, hI: 1.2, fog: 0xbcd2e8, exp: 0.9, win: 0.2, env: 0.5, bloom: 0.5, lamps: false, sky: { horizon: [.75, .85, .95], mid: [.4, .62, .9], top: [.12, .35, .78], cloudA: [1, 1, 1], cloudB: [.7, .78, .9], stars: 0, sunGlow: 1 } },
+];
+let timeIdx = 0;
+function applyTime(i) {
+  timeIdx = i; const T = TIMES[i], d = new THREE.Vector3(...T.sun).normalize();
+  sun.position.copy(d).multiplyScalar(600); sun.color.setHex(T.sunCol); sun.intensity = T.sunI;
+  hemi.color.setHex(T.hs); hemi.groundColor.setHex(T.hg); hemi.intensity = T.hI; scene.fog.color.setHex(T.fog);
+  renderer.toneMappingExposure = T.exp; city.sideMat.emissiveIntensity = T.win; scene.environmentIntensity = T.env; bloom.strength = T.bloom; lamps.visible = T.lamps;
+  sky.set({ ...T.sky, sun: d }); const el = $('timeName'); if (el) el.textContent = T.name;
+}
+applyTime(0);
+
+/* ---------- player health & boss ---------- */
+let hp = 1000; const maxHp = 1000; let dead = false, aimBoss = false;
+function hurtPlayer(a) { if (dead) return; hp -= a; $('vign').style.opacity = Math.min(0.85, 0.35 + a / 300); if (hp <= 0) { hp = 0; dead = true; $('endT').textContent = 'พ่ายแพ้'; $('endT').style.color = '#ff6a6a'; $('end').style.display = 'flex'; } }
+const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) => explode(...a), push: v => { P.pos.add(v); P.pos.y = Math.max(3, P.pos.y); }, onDeath: () => { $('bossbar').style.display = 'none'; $('endT').textContent = 'ชนะแล้ว! ORBIVORE ถูกกำจัด'; $('endT').style.color = '#7fffb0'; $('end').style.display = 'flex'; document.exitPointerLock?.(); } };
+function summonBoss() {
+  if (!started || (boss && boss.alive)) return; if (boss) boss.dispose();
+  boss = new Boss(scene, bossCtx); boss.start(P.pos); $('bossbar').style.display = 'block'; sfx.boom(6, 1);
+}
+$('endB').onclick = () => location.reload();
+
 /* ---------- effects helpers ---------- */
 let dustBudget = 0;
 city.dustCb = (x, y, z, sp) => { if (dustBudget-- > 0) { fx.dust(x, Math.max(1, y), z, 2, 4 + sp * 0.2); if (Math.random() < 0.1) sfx.crash(Math.max(0, 0.4 - camera.position.distanceTo(new THREE.Vector3(x, y, z)) / 500)); } };
 function vol(pos) { return Math.max(0.05, 1 - camera.position.distanceTo(pos) / 700); }
-function explode(pos, R, force, pal = 'fire', big = false) {
+function explode(pos, R, force, pal = 'fire', big = false, noBoss = false) {
   const n = city.blast(pos, R, force);
+  if (!noBoss && boss && boss.alive && !boss.dead && pos.distanceTo(boss.pos) < boss.R + R * 0.5) { boss.damage(R * 45, pos); fx.burst(pos, 14, 50, 'fire', 3); }
   fx.explosion(pos, R, pal);
   sfx.boom(R / 18, vol(pos));
   if (n > 3 && R >= 7 && Math.random() < (big ? 1 : 0.35)) fx.addFire(new THREE.Vector3(pos.x, Math.max(0, pos.y - 3), pos.z), 12 + Math.random() * 8);
@@ -93,7 +122,9 @@ function updateBeam(dt) {
   beam.core.visible = beam.glow.visible = active; beamHum(active);
   if (!active) return;
   const o = hero.handPos(2); const dir = aim.clone().sub(o).normalize();
-  const hit = city.raycast(o, dir, 900, 2.5);
+  let hit = city.raycast(o, dir, 1400, 2.8);
+  const tbb = boss && boss.alive ? boss.rayHit(o, dir) : null;
+  if (tbb !== null && (!hit || tbb < hit.dist)) hit = { point: o.clone().addScaledVector(dir, tbb), dist: tbb, ground: false, boss: true };
   const end = hit ? hit.point : o.clone().addScaledVector(dir, 900); beam.hit.copy(end);
   const len = o.distanceTo(end); const mid = o.clone().add(end).multiplyScalar(0.5);
   const q = new THREE.Quaternion().setFromUnitVectors(Y, dir);
@@ -109,7 +140,7 @@ function updateBeam(dt) {
     for (let i = 0; i < 3; i++) fx.add.emit(end.x, end.y, end.z, (Math.random() - .5) * 10, 8 + Math.random() * 14, (Math.random() - .5) * 10, 0.5, 4, 0.5, [3, 1.4, 3.6], [1, 0.1, 1.4], 0.9, 1, -2);
     fx.flashLight(end, 0xb060ff, 90, 0.15);
     if (beam.tick <= 0) {
-      beam.tick = 0.1; const n = city.blast(end, 8.5, 34);
+      beam.tick = 0.1; if (hit.boss) boss.damage(65, end); const n = city.blast(end, 8.5, 34);
       fx.explosion(end, 5.5, 'violet', { noRing: true }); fx.doShake(0.35);
       if (n > 4 && Math.random() < 0.15) fx.addFire(new THREE.Vector3(end.x, Math.max(0, end.y - 3), end.z), 12);
       if (hit.ground) fx.addDecal(end.x, end.z, 5);
@@ -122,13 +153,13 @@ const novas = []; const holes = []; const runes = [];
 const meteorGeo = new THREE.IcosahedronGeometry(1, 1), meteorMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 1.4, 0.4) });
 
 function castMeteor() {
-  storms.push({ c: aim.clone(), t: 0, dur: 3.4, acc: 0 });
+  storms.push({ c: aim.clone(), t: 0, dur: 3.4, acc: 0, boss: aimBoss });
   fx.addRing(new THREE.Vector3(aim.x, 0.6, aim.z), 0xff5522, 70, 3.4);
   sfx.whoosh(0.7);
 }
-function spawnMeteor(c) {
+function spawnMeteor(c, onBoss) {
   const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 55;
-  const tgt = new THREE.Vector3(c.x + Math.cos(a) * r, 0, c.z + Math.sin(a) * r);
+  const tgt = onBoss && boss && boss.alive ? boss.pos.clone().add(new THREE.Vector3((Math.random() - .5) * 120, (Math.random() - .5) * 60, (Math.random() - .5) * 120)) : new THREE.Vector3(c.x + Math.cos(a) * r, 0, c.z + Math.sin(a) * r);
   const dir = new THREE.Vector3(-0.35 - Math.random() * 0.2, -1, -0.25 + Math.random() * 0.2).normalize();
   const start = tgt.clone().addScaledVector(dir, -380);
   const m = new THREE.Mesh(meteorGeo, meteorMat); const s = 2.5 + Math.random() * 2; m.scale.setScalar(s); m.position.copy(start); scene.add(m);
@@ -137,7 +168,7 @@ function spawnMeteor(c) {
 function updateMeteors(dt) {
   for (let i = storms.length - 1; i >= 0; i--) {
     const s = storms[i]; s.t += dt; s.acc += dt;
-    while (s.acc > 0.17 && s.t < s.dur) { s.acc -= 0.17; spawnMeteor(s.c); }
+    while (s.acc > 0.17 && s.t < s.dur) { s.acc -= 0.17; spawnMeteor(s.c, s.boss); }
     if (s.t > s.dur) storms.splice(i, 1);
   }
   for (let i = meteors.length - 1; i >= 0; i--) {
@@ -145,7 +176,7 @@ function updateMeteors(dt) {
     let hit = false;
     for (let k = 0; k < steps && !hit; k++) {
       M.m.position.addScaledVector(M.v, dt / steps); const p = M.m.position;
-      if (p.y <= 1 || city.solidAt(p.x, p.y, p.z) !== null) hit = true;
+      if (p.y <= 1 || city.solidAt(p.x, p.y, p.z) !== null || (boss && boss.alive && !boss.dead && boss.contains(p))) hit = true;
     }
     const p = M.m.position;
     for (let k = 0; k < 6; k++) fx.add.emit(p.x + (Math.random() - .5) * 2, p.y + (Math.random() - .5) * 2, p.z + (Math.random() - .5) * 2, 0, 0, 0, 0.5, M.s * 1.6, 0.2, PAL.fire.core, PAL.fire.end, 0.9, 0, 0);
@@ -156,8 +187,8 @@ function updateMeteors(dt) {
 
 function castNova() {
   const c = new THREE.Vector3(P.pos.x, 0, P.pos.z);
-  novas.push({ c, t: 0, dur: 1.7, R: 0, maxR: 175 });
-  fx.addRing(new THREE.Vector3(c.x, 1, c.z), 0x77ddff, 175, 1.7); fx.addRing(new THREE.Vector3(c.x, 1, c.z), 0xffffff, 140, 1.4);
+  novas.push({ c, t: 0, dur: 2.0, R: 0, maxR: 240 });
+  fx.addRing(new THREE.Vector3(c.x, 1, c.z), 0x77ddff, 240, 2.0); fx.addRing(new THREE.Vector3(c.x, 1, c.z), 0xffffff, 190, 1.7);
   fx.addRing(new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z), 0x77ddff, 40, 0.7, true);
   fx.explosion(new THREE.Vector3(c.x, 2, c.z), 10, 'cyan'); fx.doShake(1.6); fx.flash(0.5, '#bff');
   sfx.boom(2.5, 1); sfx.rumble(2.2, 0.9);
@@ -165,6 +196,7 @@ function castNova() {
 function updateNovas(dt) {
   for (let i = novas.length - 1; i >= 0; i--) {
     const n = novas[i]; n.t += dt; const prev = n.R; n.R = n.maxR * (1 - (1 - n.t / n.dur) ** 2);
+    if (boss && boss.alive && !n.hitBoss && Math.abs(Math.hypot(boss.pos.x - n.c.x, boss.pos.z - n.c.z) - n.R) < boss.R) { n.hitBoss = true; boss.damage(4000, boss.pos); fx.explosion(boss.pos.clone().setY(boss.pos.y - 60), 30, 'cyan'); }
     const cnt = city.shockBand(n.c, prev - 3, n.R + 4, 28 + (1 - n.t / n.dur) * 30, 34 + (1 - n.t / n.dur) * 22);
     for (let k = 0; k < 90; k++) { const a = Math.random() * 6.28; const x = n.c.x + Math.cos(a) * n.R, z = n.c.z + Math.sin(a) * n.R; fx.add.emit(x, 0.6, z, Math.cos(a) * 20, 5 + Math.random() * 14, Math.sin(a) * 20, 0.5, 3.5, 0.4, PAL.cyan.core, PAL.cyan.end, 0.7, 2, 0); if (k % 6 === 0) { const g = 0.25; fx.smoke.emit(x, 1, z, Math.cos(a) * 8, 4 + Math.random() * 6, Math.sin(a) * 8, 2, 4, 12, [g * 1.2, g, g * .9], [g, g, g], 0.5, 1, -1); } }
     fx.doShake(0.8 * (1 - n.t / n.dur) + 0.2);
@@ -175,7 +207,7 @@ function updateNovas(dt) {
 
 function castLightning() {
   const o = hero.handPos(2); let cur = aim.clone();
-  const first = city.randomTarget(cur, 25); if (first && aimHit) cur = first;
+  const first = city.randomTarget(cur, 25); if (first && aimHit && !aimBoss) cur = first;
   const hops = 15; let prev = o.clone(); sfx.zap(0.9);
   for (let i = 0; i < hops; i++) {
     const delay = i * 0.07;
@@ -184,9 +216,11 @@ function castLightning() {
     fx.addBolt(top, cur, [2, 2.6, 4.2], 0.35, delay, 0.05, 1.5);
     for (let f = 0; f < 2; f++) fx.addBolt(cur, cur.clone().add(new THREE.Vector3((Math.random() - .5) * 60, (Math.random() - .3) * 40, (Math.random() - .5) * 60)), [1, 1.8, 4], 0.25, delay, 0.15);
     const at = cur.clone();
-    later(delay, () => { city.blast(at, 10, 40); fx.explosion(at, 8, 'bolt'); sfx.zap(0.35 * vol(at)); sfx.boom(0.6, 0.5 * vol(at)); fx.flashLight(at, 0x88bbff, 140, 0.25); if (Math.random() < 0.3) fx.addFire(new THREE.Vector3(at.x, Math.max(0, at.y - 3), at.z), 9); });
+    later(delay, () => { if (boss && boss.alive && boss.contains(at, 14)) boss.damage(1100, at); city.blast(at, 10, 40); fx.explosion(at, 8, 'bolt'); sfx.zap(0.35 * vol(at)); sfx.boom(0.6, 0.5 * vol(at)); fx.flashLight(at, 0x88bbff, 140, 0.25); if (Math.random() < 0.3) fx.addFire(new THREE.Vector3(at.x, Math.max(0, at.y - 3), at.z), 9); });
     prev = cur.clone();
-    const nx = city.randomTarget(cur, 75); if (!nx) break; cur = nx;
+    let nx = city.randomTarget(cur, 75);
+    if (aimBoss && boss && boss.alive && i % 5 === 4) { const rd = new THREE.Vector3(Math.random() - .5, Math.random() * .5 - .2, Math.random() - .5).normalize(); nx = boss.pos.clone().addScaledVector(rd, boss.R * 0.95); }
+    if (!nx) break; cur = nx;
   }
   fx.doShake(0.6);
 }
@@ -208,7 +242,7 @@ function updateHoles(dt) {
     h.ring.rotation.z += dt * 3; h.ring2.rotation.z -= dt * 1.6;
     const R = h.R * Math.min(1, 0.35 + h.t / 3);
     const eaten = city.pull(h.pos, R, dt, 1, sz * 0.9, (x, y, z) => { if (Math.random() < 0.3) fx.add.emit(x, y, z, 0, 0, 0, 0.3, 3, 0.2, [2.5, 0.8, 3.2], [0.3, 0, 0.6], 0.9, 0, 0); });
-    void eaten;
+    void eaten; if (boss && boss.alive && h.pos.distanceTo(boss.pos) < boss.R + 90) boss.damage(520 * dt, h.pos);
     for (let n = 0; n < 70; n++) {
       const a = Math.random() * 6.28, r = 8 + Math.random() * R * 0.75;
       const x = h.pos.x + Math.cos(a) * r, z = h.pos.z + Math.sin(a) * r, y = h.pos.y + (Math.random() - .5) * r * 0.25;
@@ -260,6 +294,7 @@ function updateRunes(dt) {
       if (r.t >= r.charge) {
         r.done = true; r.t = 0;
         const pos = new THREE.Vector3(r.c.x, 6, r.c.z);
+        if (boss && boss.alive && Math.hypot(boss.pos.x - r.c.x, boss.pos.z - r.c.z) < 170) boss.damage(5500, boss.pos);
         explode(pos, 64, 100, 'crimson', true); fx.addRing(new THREE.Vector3(r.c.x, 1, r.c.z), 0xff6040, 200, 1.4); fx.addRing(new THREE.Vector3(r.c.x, 1, r.c.z), 0xffd090, 130, 1.0); fx.addRing(new THREE.Vector3(r.c.x, 40, r.c.z), 0xff6040, 150, 1.1);
         fx.flash(1, '#ffd0a0'); fx.doShake(3.5); sfx.boom(5, 1); sfx.rumble(3, 1);
         const col = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 1.6, 0.8), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -289,6 +324,8 @@ addEventListener('keydown', e => {
   if (e.code >= 'Digit1' && e.code <= 'Digit6') select(+e.code.slice(5) - 1);
   if (e.code === 'KeyF') { timeScale = timeScale < 1 ? 1 : 0.25; $('slowmo').style.opacity = timeScale < 1 ? 1 : 0; }
   if (e.code === 'KeyR') location.reload();
+  if (e.code === 'KeyN') applyTime((timeIdx + 1) % 3);
+  if (e.code === 'KeyB') summonBoss();
   if (e.code === 'KeyQ') select((sel + 5) % 6); if (e.code === 'KeyE') select((sel + 1) % 6);
   if (['Space', 'ControlLeft'].includes(e.code)) e.preventDefault();
 });
@@ -336,6 +373,8 @@ const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, lk = { id: null, x: 0, y: 0 
   hold('bFire', () => { mouseDown = true; if (sel !== 0) cast(sel); }, () => { mouseDown = false; });
   hold('bUp', () => { keys.Space = true; }, () => { keys.Space = false; });
   hold('bDown', () => { keys.KeyC = true; }, () => { keys.KeyC = false; });
+  hold('bBoss', () => summonBoss(), () => {});
+  hold('bTime', () => applyTime((timeIdx + 1) % 3), () => {});
   let slow = false; hold('bSlow', () => { slow = !slow; timeScale = slow ? 0.25 : 1; $('slowmo').style.opacity = slow ? 1 : 0; }, () => {});
   document.addEventListener('gesturestart', e => e.preventDefault());
 }
@@ -343,12 +382,13 @@ const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, lk = { id: null, x: 0, y: 0 
 /* ---------- minimap ---------- */
 const mm = $('mini').getContext('2d');
 function drawMini() {
-  mm.fillStyle = '#10131a'; mm.fillRect(0, 0, 180, 180); const s = 180 / 640, o = 320;
-  const X = v => (v + o) * s;
-  mm.fillStyle = '#244a22'; mm.fillRect(X(-89), X(-153), 178 * s, 306 * s);
-  mm.fillStyle = '#1b4a66'; mm.beginPath(); mm.ellipse(X(0), X(14), 34 * s, 22 * s, 0, 0, 7); mm.fill();
-  for (const b of city.buildings) { const f = b.alive / b.count; mm.fillStyle = f > 0.95 ? '#6c7380' : f > 0.5 ? '#a55a3a' : f > 0.05 ? '#d03a2a' : '#3a2a28'; mm.fillRect(X(b.x0), X(b.z0), Math.max(2, b.w * s), Math.max(2, b.d * s)); }
-  mm.save(); mm.translate(X(P.pos.x), X(P.pos.z)); mm.rotate(-P.yaw); mm.fillStyle = '#6ff'; mm.beginPath(); mm.moveTo(0, -7); mm.lineTo(5, 5); mm.lineTo(-5, 5); mm.fill(); mm.restore();
+  const W = 180; mm.fillStyle = '#0d2a40'; mm.fillRect(0, 0, W, W); const s = W / 1800, o = 900, X = v => (v + o) * s;
+  mm.fillStyle = '#3a3b40'; for (const [x, z] of city.cells) mm.fillRect(X(x - 32), X(z - 32), 64 * s + 0.6, 64 * s + 0.6);
+  mm.fillStyle = '#2d5a28'; mm.fillRect(X(-96), X(-416), 192 * s, 384 * s);
+  mm.fillStyle = '#1b4a66'; for (const Pd of city.ponds) { mm.beginPath(); mm.ellipse(X(Pd.x), X(Pd.z), Pd.rx * s, Pd.rz * s, 0, 0, 7); mm.fill(); }
+  for (const b of city.buildings) { const f = b.alive / b.count; mm.fillStyle = f > 0.95 ? '#7c8492' : f > 0.5 ? '#c0603a' : f > 0.05 ? '#e03a2a' : '#2a1c1a'; mm.fillRect(X(b.x0), X(b.z0), Math.max(1.3, b.w * s), Math.max(1.3, b.d * s)); }
+  if (boss && boss.alive) { mm.fillStyle = '#f0f'; mm.beginPath(); mm.arc(X(boss.pos.x), X(boss.pos.z), 5, 0, 7); mm.fill(); }
+  mm.save(); mm.translate(X(P.pos.x), X(P.pos.z)); mm.rotate(-P.yaw); mm.fillStyle = '#6ff'; mm.beginPath(); mm.moveTo(0, -6); mm.lineTo(4, 4); mm.lineTo(-4, 4); mm.fill(); mm.restore();
 }
 
 /* ---------- main loop ---------- */
@@ -392,8 +432,11 @@ function frame() {
   aimT -= raw;
   if (started && aimT <= 0) {
     aimT = 0;
-    const r = city.raycast(camera.position.clone().addScaledVector(look, dist * 0.8), look, 900, 2.5);
-    aimHit = !!r; aim = r ? r.point : camera.position.clone().addScaledVector(look, 500);
+    const r = city.raycast(camera.position.clone().addScaledVector(look, dist * 0.8), look, 1800, 3);
+    const o0 = camera.position.clone().addScaledVector(look, dist * 0.8), tb = boss && boss.alive ? boss.rayHit(o0, look) : null;
+    aimBoss = false;
+    if (tb !== null && (!r || tb < r.dist)) { aim = o0.clone().addScaledVector(look, tb); aimHit = true; aimBoss = true; }
+    else { aimHit = !!r; aim = r ? r.point : camera.position.clone().addScaledVector(look, 500); }
   }
   // casting
   if (started) {
@@ -411,15 +454,20 @@ function frame() {
     updateBeam(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers.splice(i, 1)[0].fn; f(); } }
   }
+  for (const f of city.fountains) if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) < 350) for (let q = 0; q < 5; q++) fx.add.emit(f.x + (Math.random() - .5) * 2, 5.5, f.z + (Math.random() - .5) * 2, (Math.random() - .5) * 5, 10 + Math.random() * 6, (Math.random() - .5) * 5, 1.1, 0.9, 0.3, [0.7, 1.2, 1.6], [0.3, 0.6, 1], 0.7, 0.3, 14);
+  if (boss && boss.alive && started) boss.update(dt);
+  if (started && !dead && hp < maxHp) hp = Math.min(maxHp, hp + 6 * raw);
   city.update(dt); fx.update(dt);
   // hud
   POWERS.forEach((p, i) => { const e = $('slot' + i).firstChild; e.style.height = (p.cd ? cdT[i] / p.cd * 100 : 0) + '%'; });
   fpsA += (1 / Math.max(full, 0.0001) - fpsA) * 0.05;
   const st = city.stats(); $('pct').textContent = (st.pct * 100).toFixed(1) + '%'; $('bar').style.width = Math.min(100, st.pct * 100 * 2.2) + '%';
   $('dest').textContent = st.destroyed.toLocaleString(); $('fps').textContent = fpsA.toFixed(0);
+  $('hpbar').style.width = (hp / maxHp * 100) + '%'; { const vg = $('vign'); vg.style.opacity = Math.max(0, parseFloat(vg.style.opacity || '0') - raw * 1.2); }
+  if (boss && boss.alive) { $('bhp').style.width = (boss.hp / boss.maxHp * 100) + '%'; $('bwarn').textContent = boss.warn; }
   miniT -= raw; if (miniT <= 0) { miniT = 0.4; drawMini(); }
   composer.render();
 }
 frame();
 
-window.__g = { P, city, fx, hero, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
+window.__g = { summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, hero, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };

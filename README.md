@@ -12,3 +12,8 @@
 WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว · เมาส์เล็ง · คลิกซ้ายใช้พลัง · 1-6 / Q E เลือกพลัง · F สโลว์ · R รีเซ็ต
 
 พลัง: Void Lance, Meteor Storm, Quake Nova, Storm Chain, Singularity, Cataclysm Rune
+
+## อัปเดต
+- แผนที่เกาะ 1.6 กม. หลายย่าน (ตึกสูง/ตึกกลาง/บ้านพัก/โรงงาน) ถนน ตรอก แม่น้ำ สะพาน วงเวียนน้ำพุ สวนกลางเมือง
+- N เปลี่ยนเวลา (เย็น/ค่ำ/วัน)
+- B เรียกบอส ORBIVORE (3 สกิล: Maw Cannon, Devour, Starfall)
