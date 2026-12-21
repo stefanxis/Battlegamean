@@ -22,4 +22,5 @@ WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว · เม�
 - ฮีโร่ตัวที่ 4 VESHA (แม่มดเวทแดง) · ตัวที่ 5 MAGRUS (ไททันถุงมืออัญมณี) ตัวละ 6 สกิล · H สลับฮีโร่วน 5 ตัว
 - ดัมมี่ที่เดินได้: ปุ่ม G (หรือปุ่ม 🧍 บนจอ/มือถือ) เสก 6 ตัว โดนพลังแล้วล้มตาย
 - ฮีโร่ตัวที่ 6 ARCLIGHT (นักรบเกราะเทค ต้นฉบับ) 6 สกิล: Gatling Rounds, Micro-Missiles, Orbital Lance, Drone Squad, Carpet Bombs, Proton Cannon
+- ฮีโร่ตัวที่ 7 VOIDBORN (เงาแห่งความว่างเปล่า ต้นฉบับ) 6 สกิล: Shadow Tendrils, Reality Cut, Entropy, Phase Shift, Black Sun, Oblivion
 - บอสเรียกได้ไม่จำกัดจังหวะ (B, สูงสุด 12 ตัวพร้อมกัน) บอสตายแล้วเกมเล่นต่อได้ ไม่มีหน้าจอรีเพลย์

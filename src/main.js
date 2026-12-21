@@ -31,7 +31,7 @@ const hemi = new THREE.HemisphereLight(0x8aa0d8, 0x40302c, 1.0); scene.add(hemi)
 
 const city = new City(scene, undefined, { lite: IS_TOUCH });
 const fx = new FX(scene, camera, renderer);
-const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
+const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -92,6 +92,13 @@ const HEROES = [
     { name: 'Drone Squad', th: 'โดรน 5 ตัวบินวนยิงเป้าอัตโนมัติ 9 วินาที', icon: '✇', cd: 12, col: [1.5, 3.4, 4.6] },
     { name: 'Carpet Bombs', th: 'ทิ้งระเบิดปูพรมเป็นแนวตรงตามทิศที่มอง', icon: '⇊', cd: 8, col: [1.5, 3.4, 4.6] },
     { name: 'Proton Cannon', th: 'ปืนใหญ่โปรตอนจากเครื่องปฏิกรณ์กลางอก กวาดเมือง', icon: '◎', cd: 20, col: [1.5, 3.4, 4.6] } ] },
+  { name: 'VOIDBORN', powers: [
+    { name: 'Shadow Tendrils', th: 'เส้นเงาพุ่งจากตัว — กดค้างฉีกเป้าด้วยความมืด', icon: '❋', cd: 0, col: [2.4, 2.2, 3.6], hold: true },
+    { name: 'Reality Cut', th: 'ฟันฉีกความจริงเป็นเส้นยาว ตึกขาดเป็นสองท่อน', icon: '╱', cd: 5, col: [2.4, 2.2, 3.6] },
+    { name: 'Entropy', th: 'ความเสื่อมสลายแผ่ออกจากตัว ตึกผุพังทั้งย่าน', icon: '☠', cd: 9, col: [2.4, 2.2, 3.6] },
+    { name: 'Phase Shift', th: 'กลายเป็นเงา — ทะลุตึกได้ อมตะ 4.5 วินาที', icon: '◌', cd: 10, col: [2.4, 2.2, 3.6] },
+    { name: 'Black Sun', th: 'ดวงอาทิตย์ดำลอยฟ้า ยิงลำแสงมืดลงมากระหน่ำ', icon: '☀', cd: 12, col: [2.4, 2.2, 3.6] },
+    { name: 'Oblivion', th: 'ความว่างเปล่ากลืนกินทุกอย่างในวงกว้าง', icon: '⬤', cd: 24, col: [2.4, 2.2, 3.6] } ] },
 ];
 let POWERS = HEROES[0].powers;
 let sel = 0; const cdT = new Array(6).fill(0);
@@ -899,6 +906,77 @@ function updateProtons(dt) {
   }
 }
 
+/* ================= VOIDBORN powers (shadow entity) ================= */
+const VOID = [1.6, 1.0, 3.2]; let tendOn = false, tendTick = 0, phase = 0;
+function darkSmoke(p, n = 3, size = 14) { for (let k = 0; k < n; k++) { const g = 0.015; fx.smoke.emit(p.x + (Math.random() - .5) * 6, p.y + (Math.random() - .5) * 6, p.z + (Math.random() - .5) * 6, (Math.random() - .5) * 14, 4 + Math.random() * 12, (Math.random() - .5) * 14, 2.2, size * .4, size, [g, g, g * 1.6], [0, 0, 0], 0.95, 0.5, 0); } }
+function updateTend(dt) {
+  if (!tendOn || !started) return; tendTick -= dt; if (tendTick > 0) return; tendTick = 0.06;
+  const pt = (aimBoss && boss && boss.alive) ? bossPoint() : aim.clone().add(new THREE.Vector3((Math.random() - .5) * 18, 0, (Math.random() - .5) * 18));
+  for (let h = 0; h < 2; h++) { const o = hero.handPos(h); fx.addBolt(o, pt, VOID, 0.14, 0, 0.16, 1.6); }
+  city.blast(pt, 11, 48); darkSmoke(pt, 3, 16); fx.explosion(pt, 5, 'violet', { noRing: true }); fx.doShake(0.2);
+  if (boss && boss.alive && boss.contains(pt, 14)) boss.damage(48, pt); if (Math.random() < 0.3) sfx.zap(0.25);
+}
+function castCut() {
+  const dir = new THREE.Vector3(look.x, 0, look.z).normalize(), c0 = new THREE.Vector3(P.pos.x, 0, P.pos.z).addScaledVector(dir, 30), len = 380, ang = Math.atan2(dir.x, dir.z);
+  const mk = (h, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(len, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(o, o * 0.9, o * 1.4), transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.position.copy(c0).addScaledVector(dir, len / 2).setY(Math.max(P.pos.y, 60)); m.rotation.y = ang + Math.PI / 2; scene.add(m); return m; };
+  const thin = mk(2.2, 3.2), wide = mk(14, 0.7); sfx.whoosh(1); fx.flash(0.25, '#e0d8ff');
+  const t0 = performance.now(); const fade = () => { const k = (performance.now() - t0) / 900; if (k >= 1) { scene.remove(thin, wide); return; } thin.material.opacity = 1 - k; wide.material.opacity = 1 - k; wide.scale.y = 1 + k * 3; requestAnimationFrame(fade); }; fade();
+  const hits = []; for (let n = 0; n <= 28; n++) { const pt = c0.clone().addScaledVector(dir, n * len / 28); later(0.35 + n * 0.015, () => { const q = pt.clone().setY(55); city.blast(q, 44, 95); darkSmoke(new THREE.Vector3(pt.x, 20, pt.z), 4, 20); fx.explosion(new THREE.Vector3(pt.x, 10, pt.z), 9, 'violet', { noRing: true }); fx.doShake(0.6); if (boss && boss.alive && boss.contains(q, 20) && !hits.length) { hits.push(1); boss.damage(3200, q); } }); }
+  later(0.35, () => { sfx.boom(4, 1); fx.doShake(2); });
+}
+const entropies = [];
+function castEntropy() { entropies.push({ c: P.pos.clone(), t: 0, dur: 4.5, tick: 0, hit: false }); fx.addRing(new THREE.Vector3(P.pos.x, 1, P.pos.z), 0x8a70ff, 320, 4.5); sfx.rumble(4.5, 0.9); fx.flash(0.3, '#b8a8ff'); }
+function updateEntropy(dt) {
+  for (let i = entropies.length - 1; i >= 0; i--) {
+    const E = entropies[i]; E.t += dt; E.tick -= dt; const R = 320 * Math.min(1, E.t / E.dur);
+    if (E.tick <= 0) { E.tick = 0.12; city.snap(E.c, R, 0.045); for (let n = 0; n < 6; n++) { const a = Math.random() * 6.28, r = Math.random() * R; darkSmoke(new THREE.Vector3(E.c.x + Math.cos(a) * r, 8 + Math.random() * 40, E.c.z + Math.sin(a) * r), 1, 22); } fx.doShake(0.4); }
+    if (boss && boss.alive && !E.hit && Math.hypot(boss.pos.x - E.c.x, boss.pos.z - E.c.z) < R + boss.R * 0.5) { E.hit = true; boss.damage(1500, boss.pos); }
+    if (E.t >= E.dur) entropies.splice(i, 1);
+  }
+}
+function setGhost(on) { hero.root.traverse(o => { if (o.isMesh && o.material && o.material.isMeshStandardMaterial) { o.material.transparent = on; o.material.opacity = on ? 0.35 : 1; o.material.needsUpdate = true; } }); }
+function castPhase() { phase = 4.5; invuln = 4.5; setGhost(true); fx.flash(0.3, '#201030'); fx.burst(P.pos, 30, 60, 'violet', 2); darkSmoke(P.pos, 12, 28); sfx.whoosh(1); sfx.charge(0.6, 0.7); }
+function updatePhase(dt) {
+  if (phase <= 0) return; phase -= dt; invuln = Math.max(invuln, phase > 0 ? 0.2 : 0);
+  if (Math.random() < 0.8) darkSmoke(P.pos, 1, 14); if (Math.random() < 0.3) fx.add.emit(P.pos.x, P.pos.y, P.pos.z, (Math.random() - .5) * 20, (Math.random() - .5) * 20, (Math.random() - .5) * 20, 0.5, 2, 0.2, [1.6, 1.4, 3], [0.2, 0.1, 0.6], 0.8, 1, 0);
+  if (phase <= 0) { setGhost(false); fx.burst(P.pos, 20, 50, 'violet', 1.6); }
+}
+const suns = [];
+function castSun() {
+  const c = aim.clone(), pos = new THREE.Vector3(c.x, Math.max(c.y, 0) + 170, c.z), g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 18), new THREE.MeshBasicMaterial({ color: 0x000000 })));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(24, 1.6, 8, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 3, 4.6) })); g.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(31, 0.8, 8, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 3) })); ring2.rotation.x = 1.2; g.add(ring2);
+  g.position.copy(pos); g.scale.setScalar(0.1); scene.add(g); suns.push({ g, ring, ring2, pos, c, t: 0, dur: 6, tick: 0, onB: aimBoss }); sfx.charge(1.5, 1); sfx.rumble(5, 0.8);
+}
+function updateSuns(dt) {
+  for (let i = suns.length - 1; i >= 0; i--) {
+    const S = suns[i]; S.t += dt; S.g.scale.setScalar(Math.min(1, S.t / 0.8) * (S.t > S.dur - 0.6 ? Math.max(0, (S.dur - S.t) / 0.6) : 1) + 0.001); S.ring.rotation.z += dt * 2; S.ring2.rotation.z -= dt * 3; S.ring.rotation.x = Math.sin(S.t) * 0.3;
+    fx.flashLight(S.pos, 0xaa88ff, 200, 0.1); darkSmoke(S.pos, 1, 24); fx.doShake(0.3);
+    S.tick -= dt; if (S.tick <= 0 && S.t > 0.8 && S.t < S.dur - 0.6) {
+      S.tick = 0.1; const pt = (S.onB && boss && boss.alive) ? bossPoint() : groundPoint(S.c.x + (Math.random() - .5) * 220, S.c.z + (Math.random() - .5) * 220);
+      fx.addBolt(S.pos, pt, [3.2, 2.6, 4.6], 0.18, 0, 0.02, 3); fx.addBolt(S.pos, pt, [0.4, 0.2, 1.2], 0.3, 0, 0.1, 5); explode(pt.clone(), 16, 62, 'violet', false); darkSmoke(pt, 3, 18); if (boss && boss.alive && boss.contains(pt, 12)) boss.damage(380, pt); sfx.zap(0.3 * vol(pt));
+    }
+    if (S.t >= S.dur) { scene.remove(S.g); suns.splice(i, 1); }
+  }
+}
+const oblivions = [];
+function castOblivion() {
+  const c = P.pos.clone(), m = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.88, side: THREE.DoubleSide })); m.position.copy(c); scene.add(m);
+  const rim = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 1, 2.4), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })); rim.position.copy(c); scene.add(rim);
+  oblivions.push({ c, m, rim, t: 0, dur: 2.8, maxR: 360, tick: 0, hit: false }); sfx.charge(1.5, 1); sfx.rumble(4, 1); fx.flash(0.5, '#150020'); fx.doShake(2);
+}
+function updateOblivion(dt) {
+  for (let i = oblivions.length - 1; i >= 0; i--) {
+    const O = oblivions[i]; O.t += dt; const e = Math.min(1, O.t / O.dur), R = O.maxR * (1 - (1 - e) ** 2), fade = O.t > O.dur ? Math.max(0, 1 - (O.t - O.dur) / 0.8) : 1;
+    O.m.scale.setScalar(Math.max(1, R * 0.97)); O.rim.scale.setScalar(Math.max(1, R * 1.02)); O.m.material.opacity = 0.88 * fade; O.rim.material.opacity = 0.35 * fade;
+    O.tick -= dt; if (O.tick <= 0 && O.t <= O.dur) { O.tick = 0.07; const list = city.snap(O.c, R, 1); later(0.4, () => { for (const [S, k] of list) if (S.state[k] === 1) S.kill(k); }); fx.addRing(new THREE.Vector3(O.c.x, 1, O.c.z), 0xb0a0ff, R, 0.3); }
+    fx.doShake(1.2 * (1 - e) + 0.2);
+    if (boss && boss.alive && !O.hit && Math.hypot(boss.pos.x - O.c.x, boss.pos.z - O.c.z) < R + boss.R * 0.5) { O.hit = true; boss.damage(7000, boss.pos); }
+    if (O.t >= O.dur + 0.8) { scene.remove(O.m, O.rim); oblivions.splice(i, 1); }
+  }
+}
+
 function cast(i) {
   if (!started) return;
   if (cdT[i] > 0) return;
@@ -906,7 +984,7 @@ function cast(i) {
   CASTS[heroIdx][i]?.();
 }
 let castHold = 0;
-const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton]];
+const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion]];
 
 /* ---------- input ---------- */
 addEventListener('keydown', e => {
@@ -1002,7 +1080,7 @@ function frame() {
     want.multiplyScalar(spd); if (keys.Space) want.y += 46; if (keys.ControlLeft || keys.KeyC) want.y -= 46;
     P.vel.lerp(want, Math.min(1, raw * 5));
     const np = P.pos.clone();
-    for (const ax of ['x', 'y', 'z']) { const t = P.pos.clone(); t[ax] += P.vel[ax] * raw; if (city.solidAt(t.x, t.y + 2, t.z) === null && city.solidAt(t.x, t.y + 6, t.z) === null) np[ax] = t[ax]; else P.vel[ax] = 0; }
+    for (const ax of ['x', 'y', 'z']) { const t = P.pos.clone(); t[ax] += P.vel[ax] * raw; if (phase > 0 || (city.solidAt(t.x, t.y + 2, t.z) === null && city.solidAt(t.x, t.y + 6, t.z) === null)) np[ax] = t[ax]; else P.vel[ax] = 0; }
     np.y = Math.max(3, Math.min(600, np.y)); P.pos.copy(np);
   }
   // camera
@@ -1035,7 +1113,7 @@ function frame() {
   // casting
   if (started) {
     cdT.forEach((v, i) => { if (v > 0) cdT[i] = Math.max(0, v - dt); });
-    const held = mouseDown && POWERS[sel].hold && locked !== false; beam.on = held && heroIdx === 0; sparksOn = held && heroIdx === 1; voltOn = held && heroIdx === 2; hexOn = held && heroIdx === 3; gemOn = held && heroIdx === 4; gatOn = held && heroIdx === 5;
+    const held = mouseDown && POWERS[sel].hold && locked !== false; beam.on = held && heroIdx === 0; sparksOn = held && heroIdx === 1; voltOn = held && heroIdx === 2; hexOn = held && heroIdx === 3; gemOn = held && heroIdx === 4; gatOn = held && heroIdx === 5; tendOn = held && heroIdx === 6;
     if (window.__demo && window.__demo.beam) beam.on = true;
     if (castHold > 0) castHold -= raw; hero.castTarget = (castHold > 0 || held) ? 1 : 0;
     if (!held && castHold <= 0) hero.setCasting(false);
@@ -1045,7 +1123,7 @@ function frame() {
   hero.update(dt || 0.0001, P.yaw + Math.PI, P.vel, aim);
   hero.root.updateMatrixWorld(true);
   if (started || window.__demo) {
-    updateBeam(dt); updateSparks(dt); updateVolley(dt); updateHammers(dt); updateTempests(dt); updateClaps(dt); updateDash(dt); updateWraths(dt); updateHex(dt); updateSpheres(dt); updateOrbs(dt); updateBreaks(dt); updateGems(dt); updateMoons(dt); updateQuakes(dt); updateGat(dt); updateMissiles(dt); updateLances(dt); updateDrones(dt); updateProtons(dt); updateDummies(dt); updateGates(dt); updateFolds(dt); updateRewinds(dt); updateAegis(dt); updateEclipses(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
+    updateBeam(dt); updateSparks(dt); updateVolley(dt); updateHammers(dt); updateTempests(dt); updateClaps(dt); updateDash(dt); updateWraths(dt); updateHex(dt); updateSpheres(dt); updateOrbs(dt); updateBreaks(dt); updateGems(dt); updateMoons(dt); updateQuakes(dt); updateGat(dt); updateMissiles(dt); updateLances(dt); updateDrones(dt); updateProtons(dt); updateTend(dt); updateEntropy(dt); updatePhase(dt); updateSuns(dt); updateOblivion(dt); updateDummies(dt); updateGates(dt); updateFolds(dt); updateRewinds(dt); updateAegis(dt); updateEclipses(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers.splice(i, 1)[0].fn; f(); } }
   }
   for (const f of city.fountains) if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) < 350) for (let q = 0; q < 5; q++) fx.add.emit(f.x + (Math.random() - .5) * 2, 5.5, f.z + (Math.random() - .5) * 2, (Math.random() - .5) * 5, 10 + Math.random() * 6, (Math.random() - .5) * 5, 1.1, 0.9, 0.3, [0.7, 1.2, 1.6], [0.3, 0.6, 1], 0.7, 0.3, 14);
