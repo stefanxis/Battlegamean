@@ -100,6 +100,7 @@ export const PAL = {
   cyan:    { core: [1.6, 3.0, 3.6], mid: [0.5, 1.6, 3.0], end: [0.05, 0.2, 0.6], spark: [2.4, 3.2, 3.6], light: 0x55ccff, ring: 0x77ddff },
   bolt:    { core: [2.6, 3.2, 4.0], mid: [1.0, 1.8, 3.6], end: [0.1, 0.2, 0.8], spark: [3, 3.4, 4], light: 0x88bbff, ring: 0x99ccff },
   gold:    { core: [3.6, 2.6, 0.9], mid: [2.6, 1.3, 0.25], end: [0.45, 0.18, 0.0], spark: [3.6, 3.0, 1.4], light: 0xffc050, ring: 0xffd070 },
+  green: { core: [1.4, 3.6, 1.0], mid: [0.5, 2.4, 0.3], end: [0.05, 0.4, 0.05], spark: [2.4, 3.4, 1.2], light: 0x60ff50, ring: 0x70ff60 },
   crimson: { core: [3.4, 1.2, 0.6], mid: [2.6, 0.2, 0.25], end: [0.5, 0.0, 0.05], spark: [3.4, 2.0, 1.0], light: 0xff3a30, ring: 0xff6040 },
 };
 

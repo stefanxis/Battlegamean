@@ -32,3 +32,6 @@ Every hero has 10 skills; slot 1 is a hold skill. Skills use their own mechanics
 
 ## Destruction
 Buildings (hand-built city and the streamed far world) break into blocks. Blocks hit directly fly off, the rest lose support and collapse piece by piece, tumble, bounce and pile up as rubble.
+
+## New heroes
+PYRRAX (magma lord) and VERDALUNE (nature goddess), 10 skills each, all high-destruction. Aurelis' Hourglass Rewind is now a ring that follows you while the button is held, rewinding broken blocks as you move.

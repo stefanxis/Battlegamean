@@ -33,7 +33,7 @@ const hemi = new THREE.HemisphereLight(0x8aa0d8, 0x40302c, 1.0); scene.add(hemi)
 
 const city = new City(scene, undefined, { lite: IS_TOUCH });
 const fx = new FX(scene, camera, renderer);
-const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
+const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void'), new Hero(scene, 'fire'), new Hero(scene, 'nature')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -101,6 +101,8 @@ const HEROES = [
     { name: 'Phase Shift', th: 'กลายเป็นเงา — ทะลุตึกได้ อมตะ 4.5 วินาที', icon: '◌', cd: 10, col: [2.4, 2.2, 3.6] },
     { name: 'Black Sun', th: 'ดวงอาทิตย์ดำลอยฟ้า ยิงลำแสงมืดลงมากระหน่ำ', icon: '☀', cd: 12, col: [2.4, 2.2, 3.6] },
     { name: 'Oblivion', th: 'ความว่างเปล่ากลืนกินทุกอย่างในวงกว้าง', icon: '⬤', cd: 24, col: [2.4, 2.2, 3.6] } ] },
+  { name: 'PYRRAX', powers: [] },
+  { name: 'VERDALUNE', powers: [] },
 ];
 let POWERS = HEROES[0].powers;
 let sel = 0; const cdT = new Array(10).fill(0);
@@ -1016,27 +1018,30 @@ function cast(i) {
   CASTS[heroIdx][i]?.();
 }
 let castHold = 0;
-const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion]];
+const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion], [null], [null]];
 
 /* ================= bespoke skills: every one of the 70 skills has its own mechanic + look ================= */
 const extraUps = [];
 const PW = makePowers({ fx, city, sfx, P, look, scene, explode: (...a) => explode(...a), later, vol, gaim: () => aim, gboss: () => boss, aimBoss: () => aimBoss, bossPoint, groundPoint, hand: i => hero.handPos(i), setInv: v => { invuln = Math.max(invuln, v); }, ups: extraUps, setSlow: v => { timeScale = v ? 0.25 : 1; $('slowmo').style.opacity = v ? 1 : 0; }, timeScale: () => timeScale, heal: n => { hp = Math.min(maxHp, hp + n); }, getHero: () => hero, held: () => mouseDown || keys['Digit' + (sel + 1)] || (sel === 9 && keys['Digit0']), setDist: d => { P.dist = d; } });
 const TH = [
-  { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] },
+  { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] }, { col: [4, 1.5, 0.3] }, { col: [1.4, 3.6, 0.9] },
 ];
 // Final 10-skill kits (slot 1 = hold skill). `keep` reuses an existing hero-specific cast, `T` a new bespoke one.
 const KEEP = (h, name) => { const i = HEROES[h].powers.findIndex(p => p.name === name); return { p: HEROES[h].powers[i], c: CASTS[h][i] }; };
 const NEW = (h, key, name, th, icon, cd) => ({ p: { name, th, icon, cd, col: TH[h].col }, c: PW[key] });
 const KITS = [
   [KEEP(0, 'Void Lance'), NEW(0, 'legion', 'Doom Legion', 'กองทัพหุ่นเกราะ 5 ตัวเดินหน้ายิงเป้า', '♜', 14), NEW(0, 'gauntlet', 'Iron Gauntlet', 'กำปั้นเหล็กยักษ์ทุบลงจากฟ้า', '✊', 12), NEW(0, 'timeplat', 'Time Dilation', 'ลานชะลอเวลารอบตัว 5 วินาที', '⧗', 16), NEW(0, 'prison', 'Light Prison', 'เสาแสง 8 ต้นล้อมแล้วบีบเข้าหากัน', '▥', 10), NEW(0, 'mines', 'Proximity Mines', 'ฝังทุ่นระเบิด 8 ลูก ระเบิดต่อเนื่อง', '✱', 9), NEW(0, 'cannon', 'Plasma Sphere', 'ลูกพลาสมายักษ์ลอยช้าๆ ระเบิดตอนชน', '◉', 13), NEW(0, 'hellfire', 'Hellfire Rings', 'เสาไฟนรกระเบิดเป็นวงแหวน 3 ชั้น', '♨', 12), KEEP(0, 'Meteor Storm'), KEEP(0, 'Cataclysm Rune')],
-  [KEEP(1, 'Sigil Barrage'), KEEP(1, 'Gate Strike'), KEEP(1, 'Mirror Fold'), KEEP(1, 'Hourglass Rewind'), KEEP(1, 'Aegis Mandala'), NEW(1, 'bands', 'Crimson Bands', 'วงแหวนพันธนาการ 5 ชั้นรัดแน่นแล้วระเบิด', '◌', 11), NEW(1, 'astral', 'Astral Projection', 'วิญญาณพุ่งออกจากร่างไประเบิดที่เป้าหมาย', '☯', 9), NEW(1, 'cloak', 'Cloak Crescents', 'ใบมีดจันทร์เสี้ยว 6 เล่มโคจรฟันรอบตัว (กดค้างเพื่อยืดเวลา)', '☽', 13), NEW(1, 'gale', 'Gale Chant', 'มนตร์พายุพัดกระหน่ำตรงหน้า (กดค้างเพื่อยืดเวลา)', '≋', 8), NEW(1, 'clones', 'Multiplicity', 'ร่างแยกทอง 4 ร่างช่วยร่ายเวท', '♊', 16)],
+  [KEEP(1, 'Sigil Barrage'), KEEP(1, 'Gate Strike'), KEEP(1, 'Mirror Fold'), NEW(1, 'rewind', 'Hourglass Rewind', 'วงย้อนเวลา — กดค้างแล้วเดินได้ วงตามตัวย้อนตึกที่พัง', '⧖', 6), KEEP(1, 'Aegis Mandala'), NEW(1, 'bands', 'Crimson Bands', 'วงแหวนพันธนาการ 5 ชั้นรัดแน่นแล้วระเบิด', '◌', 11), NEW(1, 'astral', 'Astral Projection', 'วิญญาณพุ่งออกจากร่างไประเบิดที่เป้าหมาย', '☯', 9), NEW(1, 'cloak', 'Cloak Crescents', 'ใบมีดจันทร์เสี้ยว 6 เล่มโคจรฟันรอบตัว (กดค้างเพื่อยืดเวลา)', '☽', 13), NEW(1, 'gale', 'Gale Chant', 'มนตร์พายุพัดกระหน่ำตรงหน้า (กดค้างเพื่อยืดเวลา)', '≋', 8), NEW(1, 'clones', 'Multiplicity', 'ร่างแยกทอง 4 ร่างช่วยร่ายเวท', '♊', 16)],
   [KEEP(2, 'Bolt Volley'), KEEP(2, 'Hammer Throw'), KEEP(2, 'Tempest'), KEEP(2, 'Thunderclap'), NEW(2, 'bifrost', 'Rainbow Bridge', 'สะพานรุ้งวาร์ปตัวเองไประเบิดที่เป้า', '🌈', 12), NEW(2, 'web', 'Lightning Web', 'สายฟ้าแตกแขนงเป็นใยแมงมุม', '🕸', 8), NEW(2, 'twister', 'Thunder Twister', 'พายุทอร์นาโดเคลื่อนที่ดูดตึก (กดค้างเพื่อยืดเวลา)', '🌪', 11), NEW(2, 'flight', 'Storm Flight', 'บินด้วยสายฟ้า 6 วินาที อมตะ (กดค้างเพื่อยืดเวลา)', '🕊', 14), NEW(2, 'field', 'Static Field', 'สนามไฟฟ้าสถิตรอบตัว ฟ้าผ่าสุ่ม (กดค้างเพื่อยืดเวลา)', '⚛', 13), NEW(2, 'curtain', 'Lightning Curtain', 'ม่านสายฟ้ากว้างเคลื่อนไปข้างหน้า (กดค้างเพื่อยืดเวลา)', '▤', 12)],
   [KEEP(3, 'Hex Wisps'), KEEP(3, 'Scarlet Orbs'), KEEP(3, 'Telekinetic Slam'), NEW(3, 'flip', 'Gravity Flip', 'กลับแรงโน้มถ่วง ตึกลอยขึ้นฟ้า', '⇧', 12), NEW(3, 'roulette', 'Probability Roulette', 'ทอยลูกเต๋าความน่าจะเป็น เอฟเฟกต์สุ่ม 6 แบบ', '🎲', 10), NEW(3, 'mist', 'Crimson Mist', 'หมอกแดงลอยกัดกร่อนตึก (กดค้างเพื่อยืดเวลา)', '☁', 11), NEW(3, 'shatter', 'Mirror Shards', 'เศษกระจกแดง 26 ชิ้นกระเด็นแทงเมือง', '◇', 9), NEW(3, 'phoenix', 'Phoenix Dive', 'นกเพลิงพุ่งชนเป้าหมายแล้วลุกไหม้เป็นวงกว้าง', '🔥', 15), NEW(3, 'sentinels', 'Hex Sentinels', 'ดวงตาเวท 4 ดวงลอยกลางอากาศยิงเป้า', '👁', 14), NEW(3, 'scatter', 'Reality Scatter', 'ทุกอย่างในรัศมีกระเด็นแบบสุ่ม', '✴', 20)],
   [KEEP(4, 'Crystal Shards'), KEEP(4, 'The Snap'), KEEP(4, 'Stone Barrage'), NEW(4, 'fissure', 'Titan Fissure', 'รอยแยกแผ่นดินวิ่งยาวไปข้างหน้า', '⌇', 8), NEW(4, 'harvest', 'Soul Harvest', 'วิญญาณจากตึกไหลเข้าตัว รักษาพลัง', '☥', 12), NEW(4, 'swarm', 'Void Swarm', 'ฝูงยานรบ 34 ลำโจมตีเป้า', '⛴', 13), NEW(4, 'gems', 'Six Stones', 'อัญมณี 6 สีบรรจบกันเป็นระเบิดใหญ่', '◈', 17), NEW(4, 'spears', 'Titan Spears', 'หอกไททันปักพื้นแล้วระเบิดตามหลัง', '⇓', 10), NEW(4, 'lava', 'Molten Field', 'สนามลาวาหลอมเมืองรอบจุดเล็ง (กดค้างเพื่อยืดเวลา)', '♨', 14), NEW(4, 'stasis', 'Time Stasis', 'หยุดเศษซากกลางอากาศแล้วปล่อยพร้อมกัน', '⏸', 16)],
   [KEEP(5, 'Gatling Rounds'), KEEP(5, 'Micro-Missiles'), KEEP(5, 'Orbital Lance'), KEEP(5, 'Drone Squad'), KEEP(5, 'Carpet Bombs'), KEEP(5, 'Proton Cannon'), NEW(5, 'hulk', 'Heavy Armor', 'ชุดเกราะยักษ์ เหยียบพื้นสะท้านทุกก้าว', '⛨', 20), NEW(5, 'plunge', 'Rocket Plunge', 'พุ่งขึ้นฟ้าแล้วดิ่งชนเป้า', '⇩', 11), NEW(5, 'flame', 'Flame Jet', 'ไฟพ่นจากฝ่ามือต่อเนื่อง (กดค้างเพื่อยืดเวลา)', '🔥', 9), NEW(5, 'nuke', 'Tactical Nuke', 'ระเบิดนิวเคลียร์ยุทธวิธี พร้อมเมฆเห็ด', '☢', 24)],
   [KEEP(6, 'Void Ripples'), KEEP(6, 'Reality Cut'), KEEP(6, 'Entropy'), KEEP(6, 'Phase Shift'), KEEP(6, 'Black Sun'), KEEP(6, 'Oblivion'), NEW(6, 'tentacles', 'Shadow Tendrils', 'หนวดเงา 7 เส้นงอกจากพื้นฟาดเมือง', '⥁', 12), NEW(6, 'rebirth', 'Dark Rebirth', 'ฟื้นพลังเต็ม อมตะ พร้อมคลื่นผลัก', '♻', 22), NEW(6, 'hounds', 'Shadow Hounds', 'สุนัขเงา 5 ตัววิ่งกัดเมือง', '🐺', 10), NEW(6, 'collapse', 'Sky Collapse', 'จานดำยักษ์ร่วงลงมาบดเมือง', '⬛', 20)],
 ];
+KITS.push([NEW(7, 'g1', 'Magma Geyser', 'น้ำพุแมกมาปะทุรัวที่จุดเล็ง (กดค้าง)', '♨', 0), NEW(7, 'volcano', 'Volcano Birth', 'ภูเขาไฟงอกจากพื้นพ่นลาวาระเบิด 6 วินาที', '🌋', 16), NEW(7, 'pyro', 'Pyroclastic Surge', 'กลุ่มเถ้าไฟกวาดราบรอบตัวไกลสุด 300 ม.', '☁', 12), NEW(7, 'dome', 'Firestorm Dome', 'โดมไฟครอบพื้นที่ ฝนไฟข้างในแล้วระเบิดยุบ', '◓', 14), NEW(7, 'dragon', 'Fire Dragon', 'มังกรเพลิงบินคดเคี้ยวเผาเมืองตามเส้นทาง', '🐉', 15), NEW(7, 'fists', 'Crater Fists', 'หมัดยักษ์ทุบพื้น 8 ครั้งเป็นแนวยาว', '👊', 11), NEW(7, 'napalm', 'Napalm Pools', 'กระป๋องเนปาล์มตกเป็นแอ่งไฟลุกไหม้ระเบิดซ้ำ', '☄', 12), NEW(7, 'star', 'Magma Star', 'ลำแมกมา 8 แฉกพุ่งออกจากตัวเป็นรูปดาว', '✶', 13), NEW(7, 'golem', 'Lava Golem', 'ยักษ์ลาวาเดินต่อยตึก 8 วินาที', '🗿', 18), NEW(7, 'sun', 'Solar Descent', 'ดวงอาทิตย์จิ๋วลงมาช้าๆ เผาเมืองแล้วระเบิดล้างย่าน', '☀', 26)]);
+KITS.push([NEW(8, 'g2', 'Vine Lash', 'แส้เถาวัลย์ฟาดรัวที่จุดเล็ง (กดค้าง)', '❦', 0), NEW(8, 'roots', 'Colossal Roots', 'รากยักษ์ทะลุพื้นฉีกตึกขึ้นฟ้า', '🌿', 12), NEW(8, 'worldtree', 'World Tree', 'ต้นไม้ยักษ์งอกดันเมือง แล้วแตกเป็นเมล็ดระเบิด', '🌳', 18), NEW(8, 'sink', 'Gaia Sinkhole', 'พื้นยุบเป็นหลุมกลืนตึก', '⭘', 13), NEW(8, 'stampede', 'Mammoth Stampede', 'ฝูงแมมมอธวิญญาณ 3 ตัวบดเมือง', '🐘', 15), NEW(8, 'thorns', 'Thorn Eruption', 'หนามยักษ์พุ่งจากพื้นเป็นแถวแทงตึก', '▲', 10), NEW(8, 'earthwave', 'Earthwave', 'คลื่นแผ่นดินม้วนตัวพุ่งไปข้างหน้า', '〰', 11), NEW(8, 'lens', 'Solar Lens', 'เลนส์ฟ้าโฟกัสแสงเผาเป็นเกลียวยาว', '◎', 14), NEW(8, 'bloom', 'Bloom Nova', 'ดอกไม้ยักษ์บานแล้วกลีบมีดพุ่งฟันรอบทิศ', '✿', 16), NEW(8, 'overgrowth', 'Overgrowth', 'เถาวัลย์ทั่วย่านรัดบีบเมืองพังทั้งแถบ', '🕸', 24)]);
 KITS.forEach((kit, h) => { HEROES[h].powers = kit.map(k => k.p); CASTS[h] = [null, ...kit.slice(1).map(k => k.c)]; });
+HEROES[7].powers[0].hold = true; HEROES[8].powers[0].hold = true; HEROES[7].powers[0].icon = '♨'; const HOLDFN = { 7: PW.g1, 8: PW.g2 };
 POWERS = HEROES[heroIdx].powers;
 buildSlots(); select(0);
 
@@ -1171,6 +1176,7 @@ function frame() {
     cdT.forEach((v, i) => { if (v > 0) cdT[i] = Math.max(0, v - dt); });
     const held = mouseDown && POWERS[sel].hold && locked !== false; beam.on = held && heroIdx === 0; sparksOn = held && heroIdx === 1; voltOn = held && heroIdx === 2; hexOn = held && heroIdx === 3; gemOn = held && heroIdx === 4; gatOn = held && heroIdx === 5; tendOn = held && heroIdx === 6;
     if (window.__demo && window.__demo.beam) beam.on = true;
+    if (held && HOLDFN[heroIdx]) HOLDFN[heroIdx](dt);
     if (castHold > 0) castHold -= raw; hero.castTarget = (castHold > 0 || held) ? 1 : 0;
     if (!held && castHold <= 0) hero.setCasting(false);
     if (held) hero.setCasting(true, POWERS[sel].col);
