@@ -62,6 +62,8 @@ export class Pool {
     scene.add(this.points);
   }
   emit(x, y, z, vx, vy, vz, life, s0, s1, c0, c1, a, drag = 0.5, grav = 0) {
+    if (QF.keep < 1 && Math.random() > QF.keep) return;
+    if (this.additive) a *= QF.glow;
     const i = this.i; this.i = (i + 1) % this.n;
     const k = i * 3;
     this.pos[k] = x; this.pos[k + 1] = y; this.pos[k + 2] = z;
@@ -110,6 +112,7 @@ export const PAL = {
 };
 
 /* ---------- FX manager ---------- */
+export const QF = { keep: 1, glow: 0.8 };
 export class FX {
   constructor(scene, camera, renderer) {
     this.scene = scene; this.camera = camera;

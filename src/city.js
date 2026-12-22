@@ -180,7 +180,7 @@ const hk = (x, z) => Math.floor((x + 1024) / 32) * 128 + Math.floor((z + 1024) /
 /* ====== the city ====== */
 export class City {
   constructor(scene, rng = mulberry32(1337), opts = {}) {
-    this.scene = scene; this.rng = rng; LIM = opts.lite ? 7 : 12; this.lite = !!opts.lite; F = opts.lite ? 1 : 2; CW = CW0 / F; CH = CH0 / F;
+    this.scene = scene; this.rng = rng; LIM = opts.lite ? 7 : 12; this.lite = !!opts.lite; F = opts.F || (opts.lite ? 1 : 2); CW = CW0 / F; CH = CH0 / F;
     this.buildings = []; this.hash = new Map(); this.destroyed = 0; this.total = 0;
     this.pending = []; this.dustCb = null; this.blocks = []; this.paths = []; this.fountains = []; this.lamps = []; this.ponds = PONDS;
     this.overlay = [];
@@ -246,11 +246,11 @@ export class City {
       if (kind === 'park') continue;
       if (kind === 'resid') {
         this.ov(bx, bz, 46, 46, new THREE.Color().setHSL(0.25 + rnd() * 0.05, 0.4, 0.28 + rnd() * 0.06));
-        for (const o of [-8.4, 8.4]) { this.ov(bx, bz + o, 46, 3.4, 0x303034, 0.08); this.ov(bx + o, bz, 3.4, 46, 0x303034, 0.08); }
+        for (const o of [-8.4, 8.4]) { this.ov(bx, bz + o, 46, 7.5, 0x3a3a3e, 0.075); this.ov(bx + o, bz, 7.5, 46, 0x3a3a3e, 0.075); this.ov(bx, bz + o, 46, 0.25, 0xddd6a0, 0.09); this.ov(bx + o, bz, 0.25, 46, 0xddd6a0, 0.09); }
       } else if (kind === 'indus') {
         this.ov(bx, bz, 46, 46, 0x7b7a75);
-        if (v === 9) { this.ov(bx, bz, PITCH, 9, 0x57534c, 0.09); for (const o of [-1.7, 1.7]) this.ov(bx, bz + o, PITCH, 0.35, 0x9a9a9a, 0.11); }
-      } else { this.ov(bx, bz + 0, 46, 6, 0x2e2e32, 0.08); this.ov(bx, bz, 6, 46, 0x2e2e32, 0.08); }
+        if (v === 9) { this.ov(bx, bz, PITCH, 14, 0x57534c, 0.09); for (const o of [-3.2, 3.2]) this.ov(bx, bz + o, PITCH, 0.35, 0x9a9a9a, 0.11); }
+      } else { this.ov(bx, bz, 46, 16, 0x2e2e32, 0.08); this.ov(bx, bz, 16, 46, 0x2e2e32, 0.08); this.ov(bx, bz, 46, 0.3, 0xe8e0a0, 0.1); this.ov(bx, bz, 0.3, 46, 0xe8e0a0, 0.1); }
     }
   }
   buildOverlays() {

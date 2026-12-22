@@ -21,7 +21,7 @@ WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว · เม�
 - ฮีโร่ตัวที่ 3 TORVYN (ต้นฉบับ เทพสายฟ้า) 6 สกิล: Bolt Volley, Hammer Throw, Tempest, Thunderclap, Storm Dash, Heaven's Wrath · H สลับฮีโร่ (วน 3 ตัว)
 - ฮีโร่ตัวที่ 4 VESHA (แม่มดเวทแดง) · ตัวที่ 5 MAGRUS (ไททันถุงมืออัญมณี) ตัวละ 6 สกิล · H สลับฮีโร่วน 5 ตัว
 - ดัมมี่ที่เดินได้: ปุ่ม G (หรือปุ่ม 🧍 บนจอ/มือถือ) เสก 6 ตัว โดนพลังแล้วล้มตาย
-- โลก 1,000×1,000 กม. (±500 กม.): เมืองสร้างต่อเนื่องไม่มีที่สิ้นสุดรอบเกาะ ตึกถูกทำลายได้ · กด Shift ค้างนานเพื่อ WARP (สูงสุด ~9,500 ม./วิ)
+- แผนที่: เมืองหลักบนเกาะ (ประมาณ 3 กม.) — ลบเมืองรอบนอกออกแล้ว
 - ทุกฮีโร่มี 10 สกิล (ปุ่ม 1-9 และ 0)
 - ฮีโร่ตัวที่ 6 ARCLIGHT (นักรบเกราะเทค ต้นฉบับ) 6 สกิล: Gatling Rounds, Micro-Missiles, Orbital Lance, Drone Squad, Carpet Bombs, Proton Cannon
 - ฮีโร่ตัวที่ 7 VOIDBORN (เงาแห่งความว่างเปล่า ต้นฉบับ) 6 สกิล: Shadow Tendrils, Reality Cut, Entropy, Phase Shift, Black Sun, Oblivion

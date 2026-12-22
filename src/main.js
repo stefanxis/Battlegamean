@@ -5,10 +5,10 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { City, buildSky } from './city.js';
-import { FX, PAL } from './fx.js';
+import { FX, PAL, QF } from './fx.js';
 import { Hero, makeHammer } from './hero.js';
 import { Boss } from './boss.js';
-import { FarWorld, WORLD_HALF } from './world.js';
+const WORLD_HALF = 1500;
 import { makePowers } from './powers.js';
 import { Emberwyrm, Stonewarden } from './bosses2.js';
 import { initAudio, sfx, beamHum } from './audio.js';
@@ -17,7 +17,14 @@ const $ = id => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 if (IS_TOUCH) document.body.classList.add('touch');
-renderer.setPixelRatio(IS_TOUCH ? 1 : Math.min(window.devicePixelRatio, 1.5));
+const QP = [
+  { name: 'ต่ำ', pr: 0.7, bloom: 0, keep: 0.35, F: 1, lite: true, fog: 2600 },
+  { name: 'กลาง', pr: 1, bloom: 0.6, keep: 0.65, F: 1, lite: false, fog: 3400 },
+  { name: 'สูง', pr: Math.min(window.devicePixelRatio, 1.5), bloom: 1, keep: 1, F: 2, lite: false, fog: 4200 },
+];
+let QL = +localStorage.getItem('hk_q'); if (!(QL >= 0 && QL <= 2) || localStorage.getItem('hk_q') === null) QL = IS_TOUCH ? 0 : 2;
+const Q0 = QP[QL];
+renderer.setPixelRatio(Q0.pr);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
 $('game').appendChild(renderer.domElement);
@@ -32,21 +39,22 @@ const sky = buildSky(scene);
 const sun = new THREE.DirectionalLight(0xffb070, 2.8); sun.position.copy(SUN).multiplyScalar(600); scene.add(sun);
 const hemi = new THREE.HemisphereLight(0x8aa0d8, 0x40302c, 1.0); scene.add(hemi);
 
-const city = new City(scene, undefined, { lite: IS_TOUCH });
+const city = new City(scene, undefined, { lite: Q0.lite, F: Q0.F });
 const fx = new FX(scene, camera, renderer);
 const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void'), new Hero(scene, 'fire'), new Hero(scene, 'nature'), new Hero(scene, 'trick'), new Hero(scene, 'ice'), new Hero(scene, 'neon'), new Hero(scene, 'aqua'), new Hero(scene, 'mag'), new Hero(scene, 'sonic')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.85, 0.65, 0.92);
-composer.addPass(bloom); composer.addPass(new OutputPass());
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.85, 0.65, 0.94);
+const bloomOut = new OutputPass();
+composer.addPass(bloom); composer.addPass(bloomOut);
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fx.resize(renderer);
 });
 
 /* ---------- state ---------- */
-const P = { pos: new THREE.Vector3(0, 110, 60), vel: new THREE.Vector3(), yaw: 0, pitch: -0.18, dist: 17 };
+const P = { pos: new THREE.Vector3(0, 110, 60), vel: new THREE.Vector3(), yaw: 0, pitch: -0.18, dist: 8 };
 const keys = {}; let mouseDown = false, started = false, locked = false, timeScale = 1, camShake = new THREE.Vector3();
 const look = new THREE.Vector3(), camTarget = new THREE.Vector3();
 let aim = new THREE.Vector3(), aimHit = false; let boss = null;
@@ -135,12 +143,12 @@ const TIMES = [
   { name: 'กลางวัน', sun: [0.4, 0.75, -0.5], sunCol: 0xfff2dd, sunI: 3.2, hs: 0xbcd4ff, hg: 0x6a6a60, hI: 1.2, fog: 0xbcd2e8, exp: 0.9, win: 0.2, env: 0.5, bloom: 0.5, lamps: false, sky: { horizon: [.75, .85, .95], mid: [.4, .62, .9], top: [.12, .35, .78], cloudA: [1, 1, 1], cloudB: [.7, .78, .9], stars: 0, sunGlow: 1 } },
 ];
 let timeIdx = 0;
-const far = new FarWorld(scene, fx); let warpT = 0, warpMul = 1;
+const far = { setWin() {}, blast() {}, band() {}, disc() {}, update() {} }; let warpT = 0, warpMul = 1;
 function applyTime(i) {
   timeIdx = i; const T = TIMES[i], d = new THREE.Vector3(...T.sun).normalize();
   sun.position.copy(d).multiplyScalar(600); sun.color.setHex(T.sunCol); sun.intensity = T.sunI;
   hemi.color.setHex(T.hs); hemi.groundColor.setHex(T.hg); hemi.intensity = T.hI; scene.fog.color.setHex(T.fog);
-  renderer.toneMappingExposure = T.exp; city.sideMat.emissiveIntensity = T.win; far.setWin(T.win); scene.environmentIntensity = T.env; bloom.strength = T.bloom; lamps.visible = T.lamps;
+  renderer.toneMappingExposure = T.exp; city.sideMat.emissiveIntensity = T.win; far.setWin(T.win); scene.environmentIntensity = T.env; bloom.strength = T.bloom * 0.8 * QP[QL].bloom; bloom.enabled = QP[QL].bloom > 0; lamps.visible = T.lamps;
   sky.set({ ...T.sky, sun: d }); const el = $('timeName'); if (el) el.textContent = T.name;
 }
 applyTime(0);
@@ -1071,7 +1079,7 @@ addEventListener('keydown', e => {
   if (['Space', 'ControlLeft'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('wheel', e => { P.dist = THREE.MathUtils.clamp(P.dist + e.deltaY * 0.02, 8, 60); });
+addEventListener('wheel', e => { P.dist = THREE.MathUtils.clamp(P.dist + e.deltaY * 0.01, 3, 60); });
 renderer.domElement.addEventListener('mousedown', e => {
   if (!started) return; if (!locked) { renderer.domElement.requestPointerLock?.(); }
   if (e.button === 0) { mouseDown = true; if (sel !== 0) cast(sel); }
@@ -1147,12 +1155,12 @@ function frame() {
     if (keys.KeyW) want.add(fwd); if (keys.KeyS) want.sub(fwd); if (keys.KeyD) want.add(right); if (keys.KeyA) want.sub(right);
     if (want.lengthSq() > 0) want.normalize();
     if (joy.id !== null) { const m = Math.min(1, Math.hypot(joy.x, joy.y)); const d = fwd.clone().multiplyScalar(-joy.y).addScaledVector(right, joy.x); if (d.lengthSq() > 0) want.copy(d.normalize().multiplyScalar(m)); }
-    const sh = keys.ShiftLeft || keys.ShiftRight; warpT = sh ? warpT + raw : 0; warpMul = 1 + Math.pow(Math.min(1, Math.max(0, warpT - 1.5) / 5), 2) * 79; const spd = sh ? 120 * warpMul : 42;
+    const sh = keys.ShiftLeft || keys.ShiftRight; warpT = sh ? warpT + raw : 0; warpMul = 1; const spd = sh ? 120 * warpMul : 42;
     want.multiplyScalar(spd); if (keys.Space) want.y += 46; if (keys.ControlLeft || keys.KeyC) want.y -= 46;
     P.vel.lerp(want, Math.min(1, raw * 5));
     const np = P.pos.clone();
     for (const ax of ['x', 'y', 'z']) { const t = P.pos.clone(); t[ax] += P.vel[ax] * raw; if (phase > 0 || warpMul > 4 || (city.solidAt(t.x, t.y + 2, t.z) === null && city.solidAt(t.x, t.y + 6, t.z) === null)) np[ax] = t[ax]; else P.vel[ax] = 0; }
-    np.y = Math.max(3, Math.min(warpMul > 4 ? 1500 : 600, np.y)); np.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, np.x)); np.z = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, np.z)); P.pos.copy(np);
+    np.y = Math.max(3, Math.min(600, np.y)); np.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, np.x)); np.z = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, np.z)); P.pos.copy(np);
   }
   far.update(P.pos, raw);
   if (started) { const ce = $('coord'); if (ce) { const dk = Math.hypot(P.pos.x, P.pos.z) / 1000; ce.textContent = `X ${(P.pos.x / 1000).toFixed(2)} km · Z ${(P.pos.z / 1000).toFixed(2)} km · ห่างศูนย์ ${dk.toFixed(1)} km` + (warpMul > 1.5 ? ` · WARP ${Math.round(120 * warpMul)} ม./วิ` : '') + (Math.abs(P.pos.x) > WORLD_HALF - 50 || Math.abs(P.pos.z) > WORLD_HALF - 50 ? ' · ขอบโลก' : ''); } }
@@ -1194,7 +1202,7 @@ function frame() {
     if (!held && castHold <= 0) hero.setCasting(false);
     if (held) hero.setCasting(true, POWERS[sel].col);
   }
-  hero.root.position.copy(P.pos).add(new THREE.Vector3(0, -3.2, 0));
+  hero.root.scale.setScalar(0.3); hero.root.position.copy(P.pos).add(new THREE.Vector3(0, -0.96, 0));
   hero.update(dt || 0.0001, P.yaw + Math.PI, P.vel, aim);
   hero.root.updateMatrixWorld(true);
   if (started || window.__demo) {
@@ -1219,3 +1227,15 @@ function frame() {
 frame();
 
 window.__g = { far, hold(v) { mouseDown = v; }, bosses, spawnDummies, dummies, setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
+
+/* ================= graphics quality ================= */
+function applyQuality(l, live) {
+  QL = l; const q = QP[l]; localStorage.setItem('hk_q', l);
+  renderer.setPixelRatio(q.pr); renderer.setSize(innerWidth, innerHeight); composer.setPixelRatio?.(q.pr); composer.setSize(innerWidth, innerHeight); fx.resize(renderer);
+  QF.keep = q.keep; QF.glow = 0.8; bloom.enabled = q.bloom > 0; scene.fog.far = q.fog;
+  document.querySelectorAll('.qb').forEach(b => b.classList.toggle('on', +b.dataset.q === l));
+  if (live && (q.F !== city.F0)) { document.querySelectorAll('.qnote').forEach(n => n.textContent = 'กำลังรีโหลดเพื่อเปลี่ยนความละเอียดบล็อก…'); setTimeout(() => location.reload(), 350); }
+}
+city.F0 = Q0.F;
+document.querySelectorAll('.qb').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); applyQuality(+b.dataset.q, true); }));
+applyQuality(QL, false);
