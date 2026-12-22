@@ -154,9 +154,9 @@ function windowTextures() {
 }
 
 /* ====== world layout ====== */
-export const NB = 25, CEN = 12, PITCH = 64;
-let LIM = 12;
-const land0 = (i, j) => { const u = i - CEN, v = j - CEN; return i >= 0 && j >= 0 && i < NB && j < NB && Math.abs(u) <= LIM && Math.abs(v) <= LIM && Math.abs(u) + Math.abs(v) <= 17 && !(v === 4 || v === 5); };
+export const NB = 31, CEN = 15, PITCH = 64;
+let LIM = 15;
+const land0 = (i, j) => { const u = i - CEN, v = j - CEN; return i >= 0 && j >= 0 && i < NB && j < NB && Math.abs(u) <= LIM && Math.abs(v) <= LIM && Math.abs(u) + Math.abs(v) <= 21 && !(v === 4 || v === 5); };
 const PARK = { x0: -96, x1: 96, z0: -416, z1: -32 };
 const inPark = (x, z, m = 0) => x > PARK.x0 - m && x < PARK.x1 + m && z > PARK.z0 - m && z < PARK.z1 + m;
 const PONDS = [{ x: 0, z: -190, rx: 42, rz: 26 }, { x: -52, z: -345, rx: 20, rz: 13 }];
@@ -167,6 +167,9 @@ function district(u, v) {
   if (u >= 6 && u <= 9 && v >= -9 && v <= -6) return 'airport';
   if (u >= -5 && u <= -4 && v === -8) return 'stadium';
   if (u <= -6 && v >= 7) return 'forest';
+  if (u >= 11 && v <= -9) return 'forest';
+  if (u <= -12 && v <= -4 && v >= -12) return 'indus';
+  if (v >= 12 && u >= -3 && u <= 4) return 'mid';
   if (u >= 6 && v >= -3 && v <= 6 && v !== 4 && v !== 5) return 'hills';
   if (Math.abs(u) <= 1 && v >= -6 && v <= -1) return 'park';
   if ((u >= 5 && v >= 7) || (u <= -8 && v >= -9 && v <= -3)) return 'indus';
@@ -188,7 +191,7 @@ const hk = (x, z) => Math.floor((x + 1024) / 32) * 128 + Math.floor((z + 1024) /
 /* ====== the city ====== */
 export class City {
   constructor(scene, rng = mulberry32(1337), opts = {}) {
-    this.scene = scene; this.rng = rng; LIM = opts.lite ? 7 : 12; this.lite = !!opts.lite; F = opts.F || (opts.lite ? 1 : 2); CW = CW0 / F; CH = CH0 / F;
+    this.scene = scene; this.rng = rng; LIM = opts.lite ? 9 : 15; this.lite = !!opts.lite; F = opts.F || (opts.lite ? 1 : 2); CW = CW0 / F; CH = CH0 / F;
     this.buildings = []; this.hash = new Map(); this.destroyed = 0; this.total = 0;
     this.pending = []; this.dustCb = null; this.blocks = []; this.paths = []; this.fountains = []; this.lamps = []; this.ponds = PONDS;
     this.overlay = [];
@@ -338,7 +341,7 @@ export class City {
     const zA = 224, zB = 352, len = zB - zA + 6, zc = (zA + zB) / 2; this.bridges = [];
     const deckM = new THREE.MeshStandardMaterial({ color: 0x35363b, roughness: 0.85 }), railM = new THREE.MeshStandardMaterial({ color: 0xb9bcc2, roughness: 0.6, metalness: 0.4 });
     const towerM = new THREE.MeshStandardMaterial({ color: 0xc0462f, roughness: 0.5, metalness: 0.5 });
-    for (let k = -13; k <= 12; k++) {
+    for (let k = -16; k <= 15; k++) {
       const x = k * PITCH + 32;
       const ok = r => land0(k + CEN, r + CEN) || land0(k + 1 + CEN, r + CEN); if (!ok(3) || !ok(6)) continue;
       const grand = k === 0; if (!grand && ((k + 13) % 3 !== 0)) continue;

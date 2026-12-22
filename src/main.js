@@ -1136,7 +1136,7 @@ const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, lk = { id: null, x: 0, y: 0 
 /* ---------- minimap ---------- */
 const mm = $('mini').getContext('2d');
 function drawMini() {
-  const W = 180; mm.fillStyle = '#0d2a40'; mm.fillRect(0, 0, W, W); const s = W / 1800, o = 900, X = v => (v + o) * s;
+  const W = 180; mm.fillStyle = '#0d2a40'; mm.fillRect(0, 0, W, W); const s = W / 2100, o = 1050, X = v => (v + o) * s;
   mm.fillStyle = '#3a3b40'; for (const [x, z] of city.cells) mm.fillRect(X(x - 32), X(z - 32), 64 * s + 0.6, 64 * s + 0.6);
   mm.fillStyle = '#2d5a28'; mm.fillRect(X(-96), X(-416), 192 * s, 384 * s);
   mm.fillStyle = '#1b4a66'; for (const Pd of city.ponds) { mm.beginPath(); mm.ellipse(X(Pd.x), X(Pd.z), Pd.rx * s, Pd.rz * s, 0, 0, 7); mm.fill(); }
