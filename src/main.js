@@ -58,7 +58,7 @@ const HEROES = [
     { name: 'Singularity', th: 'หลุมดำดูดเมือง', icon: '●', cd: 9, col: [2.4, 0.5, 3.4] },
     { name: 'Cataclysm Rune', th: 'รูนมหาวิบัติ', icon: '✸', cd: 12, col: [3.6, 0.7, 0.5] } ] },
   { name: 'AURELIS', powers: [
-    { name: 'Sigil Barrage', th: 'กระสุนอักขระรัวเร็ว (กดค้าง)', icon: '✧', cd: 0, col: [3.4, 2.4, 0.7], hold: true },
+    { name: 'Sigil Barrage', th: 'วงเวทเปิดตรงหน้า ยิงลูกบอลแสงออกมารัว (กดค้าง)', icon: '✧', cd: 0, col: [3.4, 2.4, 0.7], hold: true },
     { name: 'Gate Strike', th: 'ประตูมิติ — เปิดประตูบนฟ้าปล่อยลำพลังลงมา', icon: '⛩', cd: 6, col: [3.4, 2.4, 0.7] },
     { name: 'Mirror Fold', th: 'พับมิติกระจก — ยกเมืองลอยแล้วบดอัดลงมา', icon: '◈', cd: 8, col: [1.6, 3, 3.4] },
     { name: 'Hourglass Rewind', th: 'ย้อนเวลา — ฟื้นอาคารที่พังและรักษาตัวเอง', icon: '⧖', cd: 10, col: [3.4, 2.8, 1.2] },
@@ -72,14 +72,14 @@ const HEROES = [
     { name: 'Storm Dash', th: 'พุ่งสายฟ้า — ทะลุอาคารเป็นแนวยาว อมตะชั่วขณะ', icon: '➤', cd: 4.5, col: [2.4, 3.2, 4.4] },
     { name: "Heaven's Wrath", th: 'พิพากษาจากฟ้า — เสาสายฟ้ามหึมาและลูกโซ่', icon: '☄', cd: 15, col: [2.8, 3.4, 4.4] } ] },
   { name: 'VESHA', powers: [
-    { name: 'Hex Bolts', th: 'สายฟ้าสีเลือด — กดค้างยิงรัวใส่เป้า', icon: '✦', cd: 0, col: [3.6, 0.5, 1], hold: true },
+    { name: 'Hex Wisps', th: 'วิสป์แดงเกลียวหมุน — กดค้างปล่อยทีละ 3 ดวง', icon: '✦', cd: 0, col: [3.6, 0.5, 1], hold: true },
     { name: 'Gravity Hex', th: 'ทรงกลมสาปดูดตึกเข้าหาแล้วระเบิด', icon: '◍', cd: 6, col: [3.6, 0.5, 1] },
     { name: 'Scarlet Orbs', th: 'ลูกพลังแดงนำวิถีพุ่งถล่มรัว', icon: '❂', cd: 8, col: [3.6, 0.5, 1] },
     { name: 'Telekinetic Slam', th: 'ยกทั้งย่านขึ้นฟ้าแล้วทุ่มลงมา', icon: '✋', cd: 7, col: [3.6, 0.5, 1] },
     { name: 'Chaos Ward', th: 'โล่เคออส — กันดาเมจและสะท้อนกระสุนบอส', icon: '⬡', cd: 12, col: [3.6, 0.5, 1] },
     { name: 'Reality Break', th: 'ทลายความจริง — คลื่นแดงยักษ์กวาดทั้งเมือง', icon: '☾', cd: 18, col: [3.6, 0.5, 1] } ] },
   { name: 'MAGRUS', powers: [
-    { name: 'Gem Beams', th: 'ลำแสงอัญมณีสองมือ — กดค้างเผาเป้า', icon: '◆', cd: 0, col: [3.4, 1, 3.6], hold: true },
+    { name: 'Crystal Shards', th: 'ลูกซองเศษคริสตัล — กดค้างยิงพุ่งเป็นพัด 7 เล่ม', icon: '◆', cd: 0, col: [3.4, 1, 3.6], hold: true },
     { name: 'Moonfall', th: 'เรียกดวงจันทร์ย่อมๆ ตกใส่เป้าหมาย', icon: '●', cd: 7, col: [3.4, 1, 3.6] },
     { name: 'Titan Quake', th: 'กระแทกพื้นสะท้านทั้งย่าน', icon: '▼', cd: 6, col: [3.4, 1, 3.6] },
     { name: 'Soul Siphon', th: 'ดูดวิญญาณเมืองรอบตัว เพิ่มพลังชีวิต', icon: '☥', cd: 10, col: [3.4, 1, 3.6] },
@@ -93,7 +93,7 @@ const HEROES = [
     { name: 'Carpet Bombs', th: 'ทิ้งระเบิดปูพรมเป็นแนวตรงตามทิศที่มอง', icon: '⇊', cd: 8, col: [1.5, 3.4, 4.6] },
     { name: 'Proton Cannon', th: 'ปืนใหญ่โปรตอนจากเครื่องปฏิกรณ์กลางอก กวาดเมือง', icon: '◎', cd: 20, col: [1.5, 3.4, 4.6] } ] },
   { name: 'VOIDBORN', powers: [
-    { name: 'Shadow Tendrils', th: 'เส้นเงาพุ่งจากตัว — กดค้างฉีกเป้าด้วยความมืด', icon: '❋', cd: 0, col: [2.4, 2.2, 3.6], hold: true },
+    { name: 'Void Ripples', th: 'คลื่นเงากระเพื่อมจากจุดเล็ง — กดค้างซ้ำๆ', icon: '❋', cd: 0, col: [2.4, 2.2, 3.6], hold: true },
     { name: 'Reality Cut', th: 'ฟันฉีกความจริงเป็นเส้นยาว ตึกขาดเป็นสองท่อน', icon: '╱', cd: 5, col: [2.4, 2.2, 3.6] },
     { name: 'Entropy', th: 'ความเสื่อมสลายแผ่ออกจากตัว ตึกผุพังทั้งย่าน', icon: '☠', cd: 9, col: [2.4, 2.2, 3.6] },
     { name: 'Phase Shift', th: 'กลายเป็นเงา — ทะลุตึกได้ อมตะ 4.5 วินาที', icon: '◌', cd: 10, col: [2.4, 2.2, 3.6] },
@@ -371,16 +371,17 @@ function updateRunes(dt) {
 /* ================= AURELIS powers ================= */
 const goldTex = () => getRune('#ffc850'); const runeTexs = {}; function getRune(c) { return runeTexs[c] || (runeTexs[c] = makeRuneTex(c)); }
 let sparksOn = false, sparkTick = 0;
+let sigilCircle = null;
 function updateSparks(dt) {
-  if (!sparksOn || !started) return; sparkTick -= dt; if (sparkTick > 0) return; sparkTick = 0.07;
-  const o = hero.handPos(Math.random() < 0.5 ? 0 : 1), d = aim.clone().sub(o).normalize(); d.x += (Math.random() - .5) * 0.035; d.y += (Math.random() - .5) * 0.035; d.z += (Math.random() - .5) * 0.035; d.normalize();
-  let hit = city.raycast(o, d, 1400, 3); const tb = boss && boss.alive ? boss.rayHit(o, d) : null; let onBoss = false;
-  if (tb !== null && (!hit || tb < hit.dist)) { hit = { point: o.clone().addScaledVector(d, tb), dist: tb }; onBoss = true; }
-  const end = hit ? hit.point : o.clone().addScaledVector(d, 700);
-  fx.addBolt(o, end, [3.6, 2.6, 0.8], 0.09, 0, 0.012, 0.3);
-  for (let i = 0; i < 4; i++) { const a = Math.random() * 6.28; fx.add.emit(o.x, o.y, o.z, Math.cos(a) * 8 + d.x * 30, Math.sin(a) * 8 + d.y * 30, d.z * 30, 0.25, 1.4, 0.1, [3.4, 2.4, 0.8], [1, 0.4, 0.05], 0.9, 1, 0); }
-  if (hit) { city.blast(end, 6.5, 30); fx.explosion(end, 4.2, 'gold', { noRing: true }); fx.flashLight(end, 0xffc050, 50, 0.08); if (onBoss) boss.damage(34, end); }
-  if (Math.random() < 0.3) sfx.small(0.3);
+  if (!sigilCircle) { sigilCircle = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ map: getRune('#ffc850'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color(3.4, 2.6, 1.1) })); sigilCircle.visible = false; scene.add(sigilCircle); }
+  const c = sigilCircle; c.visible = sparksOn && started && heroIdx === 1; if (!c.visible) return;
+  const d = aim.clone().sub(P.pos).normalize(), cp = P.pos.clone().addScaledVector(d, 11); cp.y += 1.5; c.position.copy(cp); c.lookAt(cp.clone().add(d)); c.rotateZ(performance.now() * 0.0018);
+  fx.flashLight(cp, 0xffc050, 60, 0.1);
+  sparkTick -= dt; if (sparkTick > 0) return; sparkTick = 0.11;
+  const a = Math.random() * 6.28, r = Math.random() * 4.5, side = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(side, d);
+  const o = cp.clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r), dd = aim.clone().sub(o).normalize();
+  shots.push({ kind: 'orb', p: o, v: dd.multiplyScalar(560), t: 0, life: 2.2 }); sfx.small(0.2);
+  fx.burst(o, 4, 30, 'gold', 0.8);
 }
 
 const gates = [];
@@ -626,10 +627,12 @@ const RED = [3.6, 0.5, 1.1]; let hexOn = false, hexTick = 0, gemOn = false, gemT
 function bossPoint() { const rd = new THREE.Vector3(Math.random() - .5, Math.random() * .6 - .2, Math.random() - .5).normalize(); return boss.pos.clone().addScaledVector(rd, boss.R * 0.95); }
 function groundPoint(x, z) { const pt = new THREE.Vector3(x, 0, z); const h = city.raycast(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0), 520, 3); if (h) pt.copy(h.point); return pt; }
 function updateHex(dt) {
-  if (!hexOn || !started) return; hexTick -= dt; if (hexTick > 0) return; hexTick = 0.08; hexHand ^= 1;
-  const pt = (aimBoss && boss && boss.alive) ? bossPoint() : aim.clone().add(new THREE.Vector3((Math.random() - .5) * 16, 0, (Math.random() - .5) * 16));
-  fx.addBolt(hero.handPos(hexHand), pt, RED, 0.12, 0, 0.1, 1.4); city.blast(pt, 10, 46); fx.explosion(pt, 6, 'crimson', { noRing: true }); fx.flashLight(pt, 0xff2050, 120, 0.15); fx.doShake(0.2);
-  if (boss && boss.alive && boss.contains(pt, 14)) boss.damage(46, pt); if (Math.random() < 0.3) sfx.zap(0.3);
+  if (!hexOn || !started) return; hexTick -= dt; if (hexTick > 0) return; hexTick = 0.3;
+  const tgt = (aimBoss && boss && boss.alive) ? boss.pos.clone() : aim.clone();
+  for (let h = 0; h < 3; h++) { const o = hero.handPos(h % 2), d = tgt.clone().sub(o).normalize(), ph = h * 2.09 + Math.random();
+    const side = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(side, d);
+    shots.push({ kind: 'wisp', base: o.clone(), p: o.clone(), dir: d, side, up, ph, t: 0, life: 2.4, tgt }); }
+  sfx.whoosh(0.25);
 }
 const spheres = [];
 function castHexSphere() {
@@ -696,11 +699,10 @@ function updateBreaks(dt) {
 /* ================= MAGRUS powers ================= */
 const GEM = [[3.4, 1, 3.8], [3.6, 2.6, 0.6]];
 function updateGems(dt) {
-  if (!gemOn || !started) return; gemTick -= dt; if (gemTick > 0) return; gemTick = 0.07;
-  const pt = (aimBoss && boss && boss.alive) ? bossPoint() : aim.clone().add(new THREE.Vector3((Math.random() - .5) * 10, 0, (Math.random() - .5) * 10));
-  for (let h = 0; h < 2; h++) fx.addBolt(hero.handPos(h), pt, GEM[h], 0.1, 0, 0.015, 2.2);
-  city.blast(pt, 14, 58); fx.explosion(pt, 7, 'violet', { noRing: true }); fx.flashLight(pt, 0xcc66ff, 140, 0.12); fx.doShake(0.25);
-  if (boss && boss.alive && boss.contains(pt, 14)) boss.damage(56, pt); if (Math.random() < 0.3) sfx.zap(0.3);
+  if (!gemOn || !started) return; gemTick -= dt; if (gemTick > 0) return; gemTick = 0.38;
+  const o = hero.handPos(2).add(new THREE.Vector3(0, 1, 0)), base = ((aimBoss && boss && boss.alive) ? boss.pos.clone() : aim.clone()).sub(o).normalize(), side = new THREE.Vector3().crossVectors(base, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(side, base);
+  for (let k = -3; k <= 3; k++) { const d = base.clone().addScaledVector(side, k * 0.07).addScaledVector(up, (Math.random() - .5) * 0.08).normalize(); shots.push({ kind: 'shard', p: o.clone(), v: d.multiplyScalar(620), t: 0, life: 1.6, c: k % 2 ? 0 : 1 }); }
+  fx.burst(o, 10, 60, 'violet', 1.2); sfx.boom(0.6, 0.5); fx.doShake(0.35);
 }
 const moons = [];
 function castMoon() {
@@ -909,12 +911,39 @@ function updateProtons(dt) {
 /* ================= VOIDBORN powers (shadow entity) ================= */
 const VOID = [1.6, 1.0, 3.2]; let tendOn = false, tendTick = 0, phase = 0;
 function darkSmoke(p, n = 3, size = 14) { for (let k = 0; k < n; k++) { const g = 0.015; fx.smoke.emit(p.x + (Math.random() - .5) * 6, p.y + (Math.random() - .5) * 6, p.z + (Math.random() - .5) * 6, (Math.random() - .5) * 14, 4 + Math.random() * 12, (Math.random() - .5) * 14, 2.2, size * .4, size, [g, g, g * 1.6], [0, 0, 0], 0.95, 0.5, 0); } }
+const ripples = [];
 function updateTend(dt) {
-  if (!tendOn || !started) return; tendTick -= dt; if (tendTick > 0) return; tendTick = 0.06;
-  const pt = (aimBoss && boss && boss.alive) ? bossPoint() : aim.clone().add(new THREE.Vector3((Math.random() - .5) * 18, 0, (Math.random() - .5) * 18));
-  for (let h = 0; h < 2; h++) { const o = hero.handPos(h); fx.addBolt(o, pt, VOID, 0.14, 0, 0.16, 1.6); }
-  city.blast(pt, 11, 48); darkSmoke(pt, 3, 16); fx.explosion(pt, 5, 'violet', { noRing: true }); fx.doShake(0.2);
-  if (boss && boss.alive && boss.contains(pt, 14)) boss.damage(48, pt); if (Math.random() < 0.3) sfx.zap(0.25);
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const r = ripples[i]; r.t += dt; const prev = r.R; r.R = 44 * Math.min(1, r.t / 0.55); city.shockBand(r.c, prev - 2, r.R + 3, 140, 38);
+    for (let n = 0; n < 6; n++) { const a = Math.random() * 6.28; darkSmoke(new THREE.Vector3(r.c.x + Math.cos(a) * r.R, 3, r.c.z + Math.sin(a) * r.R), 1, 12); }
+    if (r.t >= 0.55) ripples.splice(i, 1);
+  }
+  if (!tendOn || !started) return; tendTick -= dt; if (tendTick > 0) return; tendTick = 0.2;
+  const c = aim.clone(); c.y = Math.max(c.y, 1) + 1; ripples.push({ c, t: 0, R: 0 }); fx.addRing(c.clone(), 0xc8b8ff, 44, 0.55); fx.addRing(c.clone(), 0x4020a0, 30, 0.45); fx.doShake(0.45); sfx.small(0.35);
+  if (boss && boss.alive && boss.contains(c, 40)) boss.damage(70, c);
+}
+const shots = [];
+function updateShots(dt) {
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i]; s.t += dt; let dead = s.t > s.life;
+    if (s.kind === 'wisp') {
+      s.base.addScaledVector(s.dir, 380 * dt); const w = Math.max(0, 5 - s.t * 2.5) + 1.2; s.p.copy(s.base).addScaledVector(s.side, Math.cos(s.t * 14 + s.ph) * w).addScaledVector(s.up, Math.sin(s.t * 14 + s.ph) * w);
+    } else s.p.addScaledVector(s.v, dt);
+    const p = s.p;
+    if (s.kind === 'orb') { fx.add.emit(p.x, p.y, p.z, 0, 0, 0, 0.22, 4.5, 0.5, [4, 3, 1.2], [1, 0.5, 0.1], 1, 0, 0); fx.add.emit(p.x, p.y, p.z, (Math.random() - .5) * 8, (Math.random() - .5) * 8, (Math.random() - .5) * 8, 0.3, 1.5, 0.1, [3.4, 2.4, 0.8], [1, 0.4, 0], 0.9, 1, 0); }
+    else if (s.kind === 'wisp') { for (let k = 0; k < 2; k++) fx.add.emit(p.x, p.y, p.z, (Math.random() - .5) * 6, (Math.random() - .5) * 6, (Math.random() - .5) * 6, 0.35, 3, 0.2, [3.6, 0.5, 1.1], [0.5, 0, 0.1], 0.9, 1, 0); }
+    else { fx.add.emit(p.x, p.y, p.z, 0, 0, 0, 0.18, 2.6, 0.3, s.c ? [3.6, 2.6, 0.6] : [3.4, 1, 3.8], [0.4, 0.1, 0.6], 1, 0, 0); }
+    const hitGround = p.y <= 1, hitSolid = !hitGround && city.solidAt(p.x, p.y, p.z) !== null, hitBoss = boss && boss.alive && boss.contains(p, 2);
+    if (hitGround || hitSolid || hitBoss || dead) {
+      if (!dead || s.kind === 'wisp') {
+        if (s.kind === 'orb') { city.blast(p, 10, 44); fx.explosion(p, 6, 'gold', { noRing: true }); fx.flashLight(p, 0xffc050, 90, 0.1); if (hitBoss) boss.damage(55, p); }
+        else if (s.kind === 'wisp') { city.blast(p, 11, 46); fx.explosion(p, 6, 'crimson', { noRing: true }); fx.flashLight(p, 0xff2050, 90, 0.1); if (hitBoss) boss.damage(60, p); }
+        else { city.blast(p, 9, 52); fx.explosion(p, 5, 'violet', { noRing: true }); if (hitBoss) boss.damage(42, p); }
+        if (Math.random() < 0.4) sfx.small(0.3 * vol(p));
+      }
+      shots.splice(i, 1);
+    }
+  }
 }
 function castCut() {
   const dir = new THREE.Vector3(look.x, 0, look.z).normalize(), c0 = new THREE.Vector3(P.pos.x, 0, P.pos.z).addScaledVector(dir, 30), len = 380, ang = Math.atan2(dir.x, dir.z);
@@ -1123,7 +1152,7 @@ function frame() {
   hero.update(dt || 0.0001, P.yaw + Math.PI, P.vel, aim);
   hero.root.updateMatrixWorld(true);
   if (started || window.__demo) {
-    updateBeam(dt); updateSparks(dt); updateVolley(dt); updateHammers(dt); updateTempests(dt); updateClaps(dt); updateDash(dt); updateWraths(dt); updateHex(dt); updateSpheres(dt); updateOrbs(dt); updateBreaks(dt); updateGems(dt); updateMoons(dt); updateQuakes(dt); updateGat(dt); updateMissiles(dt); updateLances(dt); updateDrones(dt); updateProtons(dt); updateTend(dt); updateEntropy(dt); updatePhase(dt); updateSuns(dt); updateOblivion(dt); updateDummies(dt); updateGates(dt); updateFolds(dt); updateRewinds(dt); updateAegis(dt); updateEclipses(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
+    updateBeam(dt); updateSparks(dt); updateVolley(dt); updateHammers(dt); updateTempests(dt); updateClaps(dt); updateDash(dt); updateWraths(dt); updateHex(dt); updateSpheres(dt); updateOrbs(dt); updateBreaks(dt); updateGems(dt); updateMoons(dt); updateQuakes(dt); updateGat(dt); updateShots(dt); updateMissiles(dt); updateLances(dt); updateDrones(dt); updateProtons(dt); updateTend(dt); updateEntropy(dt); updatePhase(dt); updateSuns(dt); updateOblivion(dt); updateDummies(dt); updateGates(dt); updateFolds(dt); updateRewinds(dt); updateAegis(dt); updateEclipses(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers.splice(i, 1)[0].fn; f(); } }
   }
   for (const f of city.fountains) if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) < 350) for (let q = 0; q < 5; q++) fx.add.emit(f.x + (Math.random() - .5) * 2, 5.5, f.z + (Math.random() - .5) * 2, (Math.random() - .5) * 5, 10 + Math.random() * 6, (Math.random() - .5) * 5, 1.1, 0.9, 0.3, [0.7, 1.2, 1.6], [0.3, 0.6, 1], 0.7, 0.3, 14);
@@ -1142,4 +1171,4 @@ function frame() {
 }
 frame();
 
-window.__g = { bosses, spawnDummies, dummies, setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
+window.__g = { hold(v) { mouseDown = v; }, bosses, spawnDummies, dummies, setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
