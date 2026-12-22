@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addGen } from './gen.js';
 
 /* Bespoke skills. Every function here has its own mechanic + visual signature; none is reused by another hero. */
 export function makePowers(C) {
@@ -741,5 +742,6 @@ export function makePowers(C) {
     later(5.2, () => { bx(c.clone(), 130, 175, 'sonic', true, 6000); city.shockBand(c, 0, 340, 300, 95); fx.addRing(V(c.x, 2, c.z), 0xffffff, 440, 1.3); fx.flash(1, '#fff'); fx.doShake(5); sfx.boom(8, 1); });
   };
 
+  { const env = { THREE, V, E, R6, bossAt, flat, bas, std, rm, later, gaim, hand, setInv, fx, city, sfx, P, look, scene, bx, gp, done, wp, cylM }; addGen(T, env); T.GENKITS = env.GENKITS; }
   return T;
 }

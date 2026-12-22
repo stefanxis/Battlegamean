@@ -162,7 +162,12 @@ const inPark = (x, z, m = 0) => x > PARK.x0 - m && x < PARK.x1 + m && z > PARK.z
 const PONDS = [{ x: 0, z: -190, rx: 42, rz: 26 }, { x: -52, z: -345, rx: 20, rz: 13 }];
 export const ROUNDS = [[32, -32], [224, -160], [-224, 160], [416, -352], [-480, -224]];
 const nearRound = (x, z, r) => ROUNDS.some(([a, b]) => Math.hypot(x - a, z - b) < r);
+const LMC = new Set(['0,-5', '2,-3', '-2,-3', '2,0', '-2,1']);
 function district(u, v) {
+  if (u >= 6 && u <= 9 && v >= -9 && v <= -6) return 'airport';
+  if (u >= -5 && u <= -4 && v === -8) return 'stadium';
+  if (u <= -6 && v >= 7) return 'forest';
+  if (u >= 6 && v >= -3 && v <= 6 && v !== 4 && v !== 5) return 'hills';
   if (Math.abs(u) <= 1 && v >= -6 && v <= -1) return 'park';
   if ((u >= 5 && v >= 7) || (u <= -8 && v >= -9 && v <= -3)) return 'indus';
   if ((Math.abs(u) <= 3 && v >= -7 && v <= 3) || (Math.abs(u) <= 2 && v >= 6 && v <= 8)) return 'downtown';
@@ -170,10 +175,13 @@ function district(u, v) {
   return 'resid';
 }
 const PAL = {
-  downtown: [0xa4a9b0, 0x86a9c8, 0x667a92, 0xe3d8c4, 0xd9c3a0, 0x8f8a82, 0x5d6d85, 0xcfd6df],
+  downtown: [0xa4a9b0, 0x86a9c8, 0x667a92, 0xe3d8c4, 0xd9c3a0, 0x8f8a82, 0x5d6d85, 0xcfd6df, 0x6a3a2c, 0x24242c, 0x9a4a3a, 0xe9e9ee, 0x3a8f9a, 0xb08a4a],
   mid: [0xb89a7a, 0xa65a40, 0xd9c3a0, 0xe3d8c4, 0x9c7a5e, 0xc9b6a0, 0x8f8a82],
   resid: [0xc9a58b, 0xe8d9b8, 0xb86a55, 0xd7c6a0, 0x9fb7a0, 0xc4a4b0, 0xa8b6c9],
   indus: [0x8a8f93, 0x9a7a5a, 0x6f7a80, 0xa8a08c],
+  airport: [0xe4e6ea, 0xc8ccd2, 0xaab4c0],
+  stadium: [0xd8d4c8, 0xb8c0cc],
+  hills: [0xd9b890, 0xc4745a, 0xe8d9b8, 0x9fb7a0, 0xb8a090],
 };
 const hk = (x, z) => Math.floor((x + 1024) / 32) * 128 + Math.floor((z + 1024) / 32);
 
@@ -237,13 +245,33 @@ export class City {
   }
 
   /* ---- blocks / flat overlays ---- */
-  ov(x, z, sx, sz, color, y = 0.06) { this.overlay.push({ x, z, sx, sz, color, y }); }
+  ov(x, z, sx, sz, color, y = 0.06, ry = 0) { this.overlay.push({ x, z, sx, sz, color, y, ry }); }
   buildBlocks() {
     const rnd = this.rng;
     for (let i = 0; i < NB; i++) for (let j = 0; j < NB; j++) {
       if (!land0(i, j)) continue; const u = i - CEN, v = j - CEN, bx = u * PITCH, bz = v * PITCH, kind = district(u, v);
       this.blocks.push({ bx, bz, kind, u, v });
       if (kind === 'park') continue;
+      if (kind === 'airport') {
+        this.ov(bx, bz, PITCH, PITCH, 0x8fa87a, 0.05);
+        if (v === -9 || v === -7) { this.ov(bx, bz, PITCH, 22, 0x2c2c30, 0.08); this.ov(bx, bz, PITCH, 0.8, 0xf0f0f0, 0.1); for (let k = -28; k <= 28; k += 8) this.ov(bx + k, bz, 3.5, 0.6, 0xf0f0f0, 0.1); this.ov(bx - 27, bz, 1, 18, 0xf0f0f0, 0.1); }
+        else if (v === -8) { this.ov(bx, bz, PITCH, 10, 0x3a3a3e, 0.08); this.ov(bx, bz, PITCH, 0.4, 0xffd23a, 0.1); this.ov(bx, bz + 16, 46, 14, 0x55555a, 0.07); }
+        else this.ov(bx, bz, 46, 40, 0x55555a, 0.07);
+        continue;
+      }
+      if (kind === 'stadium') { this.ov(bx + (u === -5 ? 32 : -32), bz, 70, 54, 0x4f7a3a, 0.07); for (let a = 0; a < 3; a++) this.ov(bx + (u === -5 ? 32 : -32), bz, 80 - a * 14, 12, 0x6a7a60, 0.065 + a * 0.01); continue; }
+      if (kind === 'forest') {
+        this.ov(bx, bz, PITCH, PITCH, 0x3d6b30, 0.05);
+        if (u === -8 && v === 9 || u === -9 && v === 8 || u === -7 && v === 10) this.ov(bx, bz, 54, 44, 0x1f4f7a, 0.09);
+        else if (rnd() < 0.5) this.ov(bx, bz + 8, PITCH, 4, 0x8a7a5a, 0.08);
+        continue;
+      }
+      if (kind === 'hills') {
+        this.ov(bx, bz, PITCH, PITCH, 0xc2b48a, 0.05);
+        this.ov(bx, bz, PITCH, 11, 0x3a3a3e, 0.08); this.ov(bx, bz, 11, PITCH, 0x3a3a3e, 0.08);
+        for (let k = 0; k < 7; k++) { const a = rnd() * 6.283, cx = bx + (rnd() - 0.5) * 40, cz = bz + (rnd() - 0.5) * 40; for (let sgm = 0; sgm < 5; sgm++) { const aa = a + sgm * 0.45, px = cx + Math.cos(aa) * sgm * 5, pz = cz + Math.sin(aa) * sgm * 5; this.ov(px, pz, 8, 3.2, 0x2e2e32, 0.075, -aa); } }
+        continue;
+      }
       if (kind === 'resid') {
         this.ov(bx, bz, 46, 46, new THREE.Color().setHSL(0.25 + rnd() * 0.05, 0.4, 0.28 + rnd() * 0.06));
         for (const o of [-8.4, 8.4]) { this.ov(bx, bz + o, 46, 7.5, 0x3a3a3e, 0.075); this.ov(bx + o, bz, 7.5, 46, 0x3a3a3e, 0.075); this.ov(bx, bz + o, 46, 0.25, 0xddd6a0, 0.09); this.ov(bx + o, bz, 0.25, 46, 0xddd6a0, 0.09); }
@@ -257,7 +285,7 @@ export class City {
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const m = new THREE.MeshStandardMaterial({ roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     const mesh = new THREE.InstancedMesh(g, m, this.overlay.length); const M = new THREE.Matrix4(), c = new THREE.Color();
-    this.overlay.forEach((o, k) => { M.compose(new THREE.Vector3(o.x, o.y, o.z), new THREE.Quaternion(), new THREE.Vector3(o.sx, 1, o.sz)); mesh.setMatrixAt(k, M); mesh.setColorAt(k, c.set(o.color)); });
+    this.overlay.forEach((o, k) => { M.compose(new THREE.Vector3(o.x, o.y, o.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), o.ry || 0), new THREE.Vector3(o.sx, 1, o.sz)); mesh.setMatrixAt(k, M); mesh.setColorAt(k, c.set(o.color)); });
     mesh.frustumCulled = false; this.scene.add(mesh);
   }
   buildPark() {
@@ -278,6 +306,7 @@ export class City {
     mesh.position.set((PARK.x0 + PARK.x1) / 2, 0.1, (PARK.z0 + PARK.z1) / 2); this.scene.add(mesh);
     for (const P of PONDS) { const w = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshPhongMaterial({ color: 0x2a6a8c, shininess: 160, specular: 0xffc080, transparent: true, opacity: 0.85 })); w.scale.set(P.rx, 1, P.rz); w.position.set(P.x, 0.2, P.z); this.scene.add(w); }
   }
+  lake(x, z) { return this.blocks.some(B => B.kind === 'forest' && ((B.u === -8 && B.v === 9) || (B.u === -9 && B.v === 8) || (B.u === -7 && B.v === 10)) && Math.abs(x - B.bx) < 28 && Math.abs(z - B.bz) < 23); }
   distToPath(x, z) {
     let best = 1e9;
     for (const pts of this.paths) for (let i = 0; i < pts.length - 1; i++) {
@@ -341,10 +370,19 @@ export class City {
   /* ---- buildings ---- */
   buildBuildings() {
     const rnd = this.rng, specs = [];
-    const CWo = CW0, add = (kind, x0, z0, nx, nz, nf) => specs.push({ x0, z0, nx: nx * F, nz: nz * F, nf: nf * F, kind, col: PAL[kind][(rnd() * PAL[kind].length) | 0] });
+    const CWo = CW0, add = (kind, x0, z0, nx, nz, nf, col, col2, per) => specs.push({ x0, z0, nx: nx * F, nz: nz * F, nf: nf * F, kind, col: col || PAL[kind][(rnd() * PAL[kind].length) | 0], col2, per });
     for (const B of this.blocks) {
       const { bx, bz, kind, u, v } = B; if (kind === 'park') continue;
       const dd = Math.hypot(u, v + 2), t = Math.max(0, 1 - dd / 9);
+      if (kind === 'forest') continue;
+      if (kind === 'downtown' && LMC.has(u + ',' + v)) continue;
+      if (kind === 'airport') {
+        if (v === -8) { if (u === 7) add('airport', bx - 24, bz + 14, 8, 3, 3); if (u === 8) { add('airport', bx - 26, bz + 14, 4, 3, 2); add('airport', bx + 6, bz + 14, 5, 3, 2); } }
+        else if (rnd() < 0.7) { add('airport', bx - 18 + rnd() * 6, bz - 8, 5, 4, 2 + ((rnd() * 2) | 0)); if (u === 6 && v === -6) add('airport', bx + 12, bz + 8, 1, 1, 9); }
+        continue;
+      }
+      if (kind === 'stadium') { const cx = bx + (u === -5 ? 32 : -32), cz = bz; add('stadium', cx - 38, cz - 30, 14, 2, 6); add('stadium', cx - 38, cz + 25, 14, 2, 6); add('stadium', cx - 38, cz - 25, 2, 18, 6); add('stadium', cx + 33, cz - 25, 2, 18, 6); continue; }
+      if (kind === 'hills') { for (const [ox, oz] of [[-20, -20], [20, -20], [-20, 20], [20, 20], [0, 0]]) { if (rnd() < 0.3) continue; if (Math.abs(ox) < 5 && rnd() < 0.5) continue; add('hills', bx + ox - CWo + (rnd() - .5) * 4, bz + oz - CWo + (rnd() - .5) * 4, 2, 2, 1 + ((rnd() * 3) | 0)); } continue; }
       if (kind === 'downtown' || kind === 'mid') {
         for (const [ox, oz] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) {
           if (rnd() < 0.04) continue; const cx = bx + ox, cz = bz + oz; if (nearRound(cx, cz, 38)) continue;
@@ -367,6 +405,15 @@ export class City {
           if (rnd() < 0.35) add('indus', bx + (rnd() < 0.5 ? -20 : 20), cz + (oz > 0 ? 9 : -9) * 0, 1, 1, 10 + ((rnd() * 8) | 0));
         }
       }
+    }
+    // landmark towers (teal glass hotel, red/white banded tower, black tower with spire, brown tower)
+    for (const B of this.blocks) {
+      if (B.kind !== 'downtown') continue; const { u, v, bx, bz } = B;
+      if (u === 0 && v === -5) add('downtown', bx - 8, bz - 8, 4, 4, 50, 0x2fb5a8);
+      if (u === 2 && v === -3) add('downtown', bx - 8, bz - 8, 4, 4, 46, 0xd8d8de, 0xc23a2e, 4);
+      if (u === -2 && v === -3) add('downtown', bx - 8, bz - 8, 4, 4, 44, 0x1e1e26);
+      if (u === 2 && v === 0) add('downtown', bx - 8, bz - 8, 4, 4, 34, 0x7a3a28);
+      if (u === -2 && v === 1) add('downtown', bx - 8, bz - 8, 4, 4, 38, 0x5a6a86, 0xe8c85a, 6);
     }
     let total = 0;
     for (const s of specs) {
@@ -402,7 +449,7 @@ export class City {
         const c = s.idx[(ix * s.nz + iz) * s.nf + iy]; if (c < 0) continue;
         this.cb[c] = bi; this.cix[c] = ix; this.ciz[c] = iz; this.ciy[c] = iy;
         this.chunks.set(c, s.x0 + (ix + 0.5) * CW, (iy + 0.5) * CH, s.z0 + (iz + 0.5) * CW, 0, 0, 0, CW, CH, CW);
-        col.copy(bc).multiplyScalar(0.9 + rnd() * 0.2); mesh.setColorAt(c, col);
+        if (s.col2 && ((iy / F / s.per) | 0) % 2) col.set(s.col2); else col.copy(bc); col.multiplyScalar(0.9 + rnd() * 0.2); mesh.setColorAt(c, col);
       }
       for (let hx = Math.floor((s.x0 + 1024) / 32); hx <= Math.floor((s.x0 + s.w + 1024) / 32); hx++)
         for (let hz = Math.floor((s.z0 + 1024) / 32); hz <= Math.floor((s.z0 + s.d + 1024) / 32); hz++) { const key = hx * 128 + hz; let l = this.hash.get(key); if (!l) this.hash.set(key, l = []); l.push(s); }
@@ -544,6 +591,10 @@ export class City {
       if (B.kind === 'park') continue;
       if (B.kind === 'resid') { for (const ox of [-16.7, 0, 16.7]) for (const oz of [-16.7, 0, 16.7]) for (const [sx, sz] of [[1, 1], [-1, -1]]) if (rnd() < 0.3) { const x = B.bx + ox + sx * 8.3, z = B.bz + oz + sz * 8.3; if (!nearRound(x, z, 26)) pts.push([x, z]); } }
       else for (let t = -22; t <= 22; t += 11) for (const s of [-1, 1]) { if (rnd() < 0.5) continue; for (const [x, z] of [[B.bx + t, B.bz + s * 26.4], [B.bx + s * 26.4, B.bz + t]]) if (!nearRound(x, z, 24)) pts.push([x, z]); }
+    }
+    for (const B of this.blocks) {
+      if (B.kind === 'forest') { const nT = this.lite ? 60 : 160; for (let k = 0; k < nT; k++) { const x = B.bx + (rnd() - 0.5) * 62, z = B.bz + (rnd() - 0.5) * 62; if (this.lake(x, z)) continue; pts.push([x, z]); } }
+      if (B.kind === 'hills') for (let k = 0; k < 14; k++) pts.push([B.bx + (rnd() - 0.5) * 60, B.bz + (rnd() - 0.5) * 60]);
     }
     ROUNDS.forEach(([x, z]) => { if (!this.onLand(x, z) || !this.onLand(x + 20, z + 20)) return; for (let a = 0; a < 6; a++) pts.push([x + Math.cos(a * 1.05) * 6.5, z + Math.sin(a * 1.05) * 6.5]); });
     const trunk = new THREE.CylinderGeometry(0.35, 0.5, 4, 6).toNonIndexed(); trunk.translate(0, 2, 0);

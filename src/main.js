@@ -41,7 +41,7 @@ const hemi = new THREE.HemisphereLight(0x8aa0d8, 0x40302c, 1.0); scene.add(hemi)
 
 const city = new City(scene, undefined, { lite: Q0.lite, F: Q0.F });
 const fx = new FX(scene, camera, renderer);
-const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void'), new Hero(scene, 'fire'), new Hero(scene, 'nature'), new Hero(scene, 'trick'), new Hero(scene, 'ice'), new Hero(scene, 'neon'), new Hero(scene, 'aqua'), new Hero(scene, 'mag'), new Hero(scene, 'sonic')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
+const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void'), new Hero(scene, 'fire'), new Hero(scene, 'nature'), new Hero(scene, 'trick'), new Hero(scene, 'ice'), new Hero(scene, 'neon'), new Hero(scene, 'aqua'), new Hero(scene, 'mag'), new Hero(scene, 'sonic'), new Hero(scene, 'g15'), new Hero(scene, 'g16'), new Hero(scene, 'g17'), new Hero(scene, 'g18'), new Hero(scene, 'g19'), new Hero(scene, 'g20'), new Hero(scene, 'g21'), new Hero(scene, 'g22'), new Hero(scene, 'g23'), new Hero(scene, 'g24')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -54,7 +54,8 @@ addEventListener('resize', () => {
 });
 
 /* ---------- state ---------- */
-const P = { pos: new THREE.Vector3(0, 110, 60), vel: new THREE.Vector3(), yaw: 0, pitch: -0.18, dist: 8 };
+var frameN = 0;
+const P = { pos: new THREE.Vector3(0, 110, 60), vel: new THREE.Vector3(), yaw: 0, pitch: -0.18, dist: 6.5 };
 const keys = {}; let mouseDown = false, started = false, locked = false, timeScale = 1, camShake = new THREE.Vector3();
 const look = new THREE.Vector3(), camTarget = new THREE.Vector3();
 let aim = new THREE.Vector3(), aimHit = false; let boss = null;
@@ -114,6 +115,7 @@ const HEROES = [
   { name: 'VERDALUNE', powers: [] },
   { name: 'SYLTHAR', powers: [] },
   { name: 'GLACYRA', powers: [] }, { name: 'NEONYX', powers: [] }, { name: 'AQUARION', powers: [] }, { name: 'MAGNAR', powers: [] }, { name: 'RESONA', powers: [] },
+  { name: 'TEMPESTRA', powers: [] }, { name: 'UMBRAX', powers: [] }, { name: 'HELIARCH', powers: [] }, { name: 'RUSTBANE', powers: [] }, { name: 'BLOODMOON', powers: [] }, { name: 'GRAVITAS', powers: [] }, { name: 'CRYPTARCH', powers: [] }, { name: 'SANDWRAITH', powers: [] }, { name: 'COSMARA', powers: [] }, { name: 'BLADEMAW', powers: [] },
 ];
 let POWERS = HEROES[0].powers;
 let sel = 0; const cdT = new Array(10).fill(0);
@@ -1032,13 +1034,13 @@ function cast(i) {
   CASTS[heroIdx][i]?.();
 }
 let castHold = 0;
-const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion], [null], [null], [null], [null], [null], [null], [null], [null]];
+const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null]];
 
 /* ================= bespoke skills: every one of the 70 skills has its own mechanic + look ================= */
 const extraUps = [];
 const PW = makePowers({ fx, city, sfx, P, look, scene, explode: (...a) => explode(...a), later, vol, gaim: () => aim, gboss: () => boss, aimBoss: () => aimBoss, bossPoint, groundPoint, hand: i => hero.handPos(i), setInv: v => { invuln = Math.max(invuln, v); }, ups: extraUps, setSlow: v => { timeScale = v ? 0.25 : 1; $('slowmo').style.opacity = v ? 1 : 0; }, timeScale: () => timeScale, echoOn: s => { echoT = s; }, heal: n => { hp = Math.min(maxHp, hp + n); }, getHero: () => hero, held: () => mouseDown || keys['Digit' + (sel + 1)] || (sel === 9 && keys['Digit0']), setDist: d => { P.dist = d; } });
 const TH = [
-  { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] }, { col: [4, 1.5, 0.3] }, { col: [1.4, 3.6, 0.9] }, { col: [0.7, 3.6, 1.4] }, { col: [2.4, 3.6, 4.6] }, { col: [3.6, 0.8, 3.4] }, { col: [0.6, 2.8, 4.4] }, { col: [3.4, 1.8, 1] }, { col: [3.8, 3.6, 0.7] },
+  { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] }, { col: [4, 1.5, 0.3] }, { col: [1.4, 3.6, 0.9] }, { col: [0.7, 3.6, 1.4] }, { col: [2.4, 3.6, 4.6] }, { col: [3.6, 0.8, 3.4] }, { col: [0.6, 2.8, 4.4] }, { col: [3.4, 1.8, 1] }, { col: [3.8, 3.6, 0.7] }, { col: [2.2, 3.4, 4.4] }, { col: [1.6, 0.5, 3.6] }, { col: [4, 3.4, 1] }, { col: [1.6, 3.4, 0.5] }, { col: [4, 0.3, 0.7] }, { col: [2, 1.4, 4.4] }, { col: [0.6, 3.6, 1.6] }, { col: [3.6, 2.6, 0.8] }, { col: [3.6, 2.8, 4.4] }, { col: [3.4, 3.4, 4] },
 ];
 // Final 10-skill kits (slot 1 = hold skill). `keep` reuses an existing hero-specific cast, `T` a new bespoke one.
 const KEEP = (h, name) => { const i = HEROES[h].powers.findIndex(p => p.name === name); return { p: HEROES[h].powers[i], c: CASTS[h][i] }; };
@@ -1060,8 +1062,9 @@ KITS.push([NEW(11, 'g5', 'Glitch Stream', 'บล็อกกลิตช์เ�
 KITS.push([NEW(12, 'g6', 'Bubble Stream', 'ฟองน้ำยักษ์ลอยไปแตกที่เป้า (กดค้าง)', '◯', 0), NEW(12, 'tsunami', 'Tsunami', 'คลื่นยักษ์สูง 95 ม. ถาโถมไปข้างหน้า', '🌊', 14), NEW(12, 'whirl', 'Whirlpool', 'น้ำวนดูดตึกแล้วระเบิดยุบ', '🌀', 13), NEW(12, 'flood', 'Flood', 'น้ำท่วมสูงขึ้นทั้งย่านแล้วถอย', '≈', 15), NEW(12, 'whale', 'Whale Breach', 'วาฬยักษ์กระโดดข้ามเมืองแล้วทิ้งตัวทับ', '🐋', 17), NEW(12, 'steam', 'Steam Burst', 'ไอน้ำร้อนระเบิดเป็นโดมขยาย', '♨', 10), NEW(12, 'torpedo', 'Torpedo Run', 'ตอร์ปิโด 10 ลูกวิ่งต่ำตามพื้น', '➤', 10), NEW(12, 'drill', 'Torrent Drill', 'สว่านน้ำเจาะทะลุตึกเป็นแนว', '⟁', 10), NEW(12, 'slice', 'Waterjet Slice', 'ใบมีดน้ำตัดยอดตึกกวาดเป็นพัด', '⌒', 11), NEW(12, 'deluge', 'Deluge', 'ฝนมหาวาตภัยเสาน้ำถล่ม (กดค้างเพื่อยืดเวลา)', '☔', 24)]);
 KITS.push([NEW(13, 'g7', 'Scrap Cannon', 'ดูดเศษซากตึกยิงใส่เป้า (กดค้าง)', '⛓', 0), NEW(13, 'press', 'Crusher Press', 'แผ่นเหล็กยักษ์ 2 ข้างบีบเข้าหากัน', '▐▌', 12), NEW(13, 'rail', 'Railgun', 'ชาร์จขดลวดแล้วยิงลำเหล็กทะลุเมือง', '═', 11), NEW(13, 'carrain', 'Car Rain', 'เหวี่ยงรถทุกคันใกล้ตัวใส่เป้า', '🚗', 12), NEW(13, 'polarity', 'Polarity Flip', 'ดูดเข้าแล้วผลักออกสุดแรง', '⇄', 14), NEW(13, 'anvil', 'Anvil Rain', 'ทั่งเหล็ก 8 อันตกจากฟ้า', '⚒', 11), NEW(13, 'wreck', 'Wrecking Ball', 'ลูกเหล็กโซ่ยักษ์หวดรอบตัว (กดค้างเพื่อยืดเวลา)', '●', 13), NEW(13, 'pylons', 'Tesla Pylons', 'เสาเทสลา 4 ต้นกักไฟฟ้ากลางลาน', '⚡', 14), NEW(13, 'train', 'Bullet Train', 'รถไฟแม่เหล็ก 14 ตู้พุ่งทะลุเมือง', '🚄', 15), NEW(13, 'magnetar', 'Magnetar', 'ดาวแม่เหล็กยกซากตึกขึ้นฟ้าแล้วปล่อยทิ้ง', '✹', 26)]);
 KITS.push([NEW(14, 'g8', 'Bass Cannon', 'วงเสียงเบสพุ่งจากมือไปทะลวงเป้า (กดค้าง)', '◎', 0), NEW(14, 'resonance', 'Resonance Shatter', 'สั่นพ้องตึกจนแตกละเอียด', '≋', 12), NEW(14, 'mach', 'Sonic Boom Dash', 'พุ่งทะลุกำแพงเสียง', '➳', 9), NEW(14, 'speakers', 'Speaker Wall', 'กำแพงลำโพง 9 ตู้ยิงคลื่นพร้อมกัน', '🔊', 14), NEW(14, 'tuning', 'Tuning Fork', 'ส้อมเสียงยักษ์ปักพื้น คลื่นสั่นสะเทือน', 'Ψ', 14), NEW(14, 'bassdrop', 'Bass Drop', 'เบสดรอป 4 จังหวะ ยิ่งแรง', '♬', 13), NEW(14, 'drums', 'Drum Circle', 'กลองยักษ์ 6 ใบรัวจังหวะระเบิด', '🥁', 14), NEW(14, 'glassbreak', 'Glass Break', 'เสียงแหลมทำลายตึกชั้นบนทั้งย่าน', '✧', 11), NEW(14, 'sonar', 'Sonar Ping', 'โซนาร์ติดเป้าตึกแล้วระเบิดทีละหลัง', '◉', 13), NEW(14, 'symphony', 'Symphony of Ruin', 'ซิมโฟนี 4 ท่อน จบด้วยระเบิดมหึมา', '♪', 28)]);
+for (let h = 15; h <= 24; h++) KITS.push(PW.GENKITS[h].map(k => NEW(h, k.key, k.name, k.th, k.icon, k.cd)));
 KITS.forEach((kit, h) => { HEROES[h].powers = kit.map(k => k.p); CASTS[h] = [null, ...kit.slice(1).map(k => k.c)]; });
-HEROES[7].powers[0].hold = true; HEROES[8].powers[0].hold = true; HEROES[9].powers[0].hold = true; for (let h = 10; h <= 14; h++) HEROES[h].powers[0].hold = true; HEROES[7].powers[0].icon = '♨'; const HOLDFN = { 7: PW.g1, 8: PW.g2, 9: PW.g3, 10: PW.g4, 11: PW.g5, 12: PW.g6, 13: PW.g7, 14: PW.g8 };
+HEROES[7].powers[0].hold = true; HEROES[8].powers[0].hold = true; HEROES[9].powers[0].hold = true; for (let h = 10; h <= 24; h++) HEROES[h].powers[0].hold = true; HEROES[7].powers[0].icon = '♨'; const HOLDFN = { 7: PW.g1, 8: PW.g2, 9: PW.g3, 10: PW.g4, 11: PW.g5, 12: PW.g6, 13: PW.g7, 14: PW.g8 }; for (let h = 15; h <= 24; h++) HOLDFN[h] = PW['x' + h + '_0'];
 POWERS = HEROES[heroIdx].powers;
 buildSlots(); select(0);
 
@@ -1160,7 +1163,7 @@ function frame() {
     P.vel.lerp(want, Math.min(1, raw * 5));
     const np = P.pos.clone();
     for (const ax of ['x', 'y', 'z']) { const t = P.pos.clone(); t[ax] += P.vel[ax] * raw; if (phase > 0 || warpMul > 4 || (city.solidAt(t.x, t.y + 2, t.z) === null && city.solidAt(t.x, t.y + 6, t.z) === null)) np[ax] = t[ax]; else P.vel[ax] = 0; }
-    np.y = Math.max(3, Math.min(600, np.y)); np.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, np.x)); np.z = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, np.z)); P.pos.copy(np);
+    np.y = Math.max(0.96, Math.min(600, np.y)); np.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, np.x)); np.z = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, np.z)); P.pos.copy(np);
   }
   far.update(P.pos, raw);
   if (started) { const ce = $('coord'); if (ce) { const dk = Math.hypot(P.pos.x, P.pos.z) / 1000; ce.textContent = `X ${(P.pos.x / 1000).toFixed(2)} km · Z ${(P.pos.z / 1000).toFixed(2)} km · ห่างศูนย์ ${dk.toFixed(1)} km` + (warpMul > 1.5 ? ` · WARP ${Math.round(120 * warpMul)} ม./วิ` : '') + (Math.abs(P.pos.x) > WORLD_HALF - 50 || Math.abs(P.pos.z) > WORLD_HALF - 50 ? ' · ขอบโลก' : ''); } }
@@ -1168,9 +1171,9 @@ function frame() {
   const cp = Math.cos(P.pitch);
   look.set(-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp);
   const rightV = new THREE.Vector3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
-  camTarget.copy(P.pos).add(new THREE.Vector3(0, 5.2, 0)).addScaledVector(rightV, 2.2);
+  camTarget.copy(P.pos).add(new THREE.Vector3(0, 1.25, 0)).addScaledVector(rightV, 0.35);
   const dist = started ? P.dist : 60;
-  const desired = camTarget.clone().addScaledVector(look, -dist);
+  const cl = window.__camOff ? look.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), window.__camOff) : look; const desired = camTarget.clone().addScaledVector(cl, -dist);
   if (!started) { const t = performance.now() * 0.00006; desired.set(Math.sin(t) * 130, 70, 120 + Math.cos(t) * 40); camera.position.copy(desired); camera.lookAt(0, 30, -20); }
   else {
     // keep camera out of buildings
@@ -1179,7 +1182,7 @@ function frame() {
     desired.y = Math.max(1.5, desired.y);
     camera.position.copy(desired);
     const s = fx.shake; camera.position.x += (Math.random() - .5) * s; camera.position.y += (Math.random() - .5) * s; camera.position.z += (Math.random() - .5) * s;
-    camera.lookAt(camera.position.clone().add(look));
+    camera.lookAt(camTarget.x * (window.__camOff ? 1 : 0) + camera.position.x * (window.__camOff ? 0 : 1) + (window.__camOff ? 0 : look.x), (window.__camOff ? camTarget.y : camera.position.y + look.y), (window.__camOff ? camTarget.z : camera.position.z + look.z));
   }
   // aim
   aimT -= raw;
@@ -1202,8 +1205,8 @@ function frame() {
     if (!held && castHold <= 0) hero.setCasting(false);
     if (held) hero.setCasting(true, POWERS[sel].col);
   }
-  hero.root.scale.setScalar(0.3); hero.root.position.copy(P.pos).add(new THREE.Vector3(0, -0.96, 0));
-  hero.update(dt || 0.0001, P.yaw + Math.PI, P.vel, aim);
+  hero.root.scale.setScalar(1); hero.root.position.copy(P.pos).add(new THREE.Vector3(0, -0.95, 0));
+  if (((frameN = (typeof frameN === 'number' ? frameN : 0) + 1) % 3) === 0 || hero.air === undefined) { const gy = groundPoint(P.pos.x, P.pos.z).y; hero.air = P.pos.y - gy - 0.95; } hero.update(dt || 0.0001, P.yaw + Math.PI, P.vel, aim);
   hero.root.updateMatrixWorld(true);
   if (started || window.__demo) {
     updateBeam(dt); updateSparks(dt); updateVolley(dt); updateHammers(dt); updateTempests(dt); updateClaps(dt); updateDash(dt); updateWraths(dt); updateHex(dt); updateSpheres(dt); updateOrbs(dt); updateBreaks(dt); updateGems(dt); updateMoons(dt); updateQuakes(dt); updateGat(dt); updateShots(dt); updateMissiles(dt); updateLances(dt); updateDrones(dt); updateProtons(dt); updateTend(dt); updateEntropy(dt); updatePhase(dt); updateSuns(dt); updateOblivion(dt); updateDummies(dt); updateGates(dt); updateFolds(dt); updateRewinds(dt); updateAegis(dt); updateEclipses(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
