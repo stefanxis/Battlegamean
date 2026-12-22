@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BodySet } from './city.js';
 
 /* Endless streamed far-field city. World is bounded at +-WORLD_HALF (1000 km across).
    Buildings are generated deterministically from their grid coordinates, only the ones near the
@@ -31,7 +32,7 @@ export class FarWorld {
   constructor(scene, fx) {
     this.scene = scene; this.fx = fx; this.dead = new Set(); this.falling = []; this.cx = 1e9; this.cz = 1e9; this.n = 0; this.killed = 0;
     this.bx = new Float32Array(MAXI); this.bz = new Float32Array(MAXI); this.bw = new Float32Array(MAXI); this.bd = new Float32Array(MAXI); this.bh = new Float32Array(MAXI); this.by = new Float32Array(MAXI);
-    this.key = new Float64Array(MAXI); this.top = new Int32Array(MAXI); this.col = new Float32Array(MAXI * 3); this.gone = new Uint8Array(MAXI);
+    this.cg = new Array(6000); this.cc = new Int16Array(6000 * 3); this.cb = new Uint8Array(6000); this.key = new Float64Array(MAXI); this.top = new Int32Array(MAXI); this.col = new Float32Array(MAXI * 3); this.gone = new Uint8Array(MAXI);
     const map = wallTex(false), em = wallTex(true);
     this.mat = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.7, metalness: 0.25 });
     this.mat.onBeforeCompile = sh => {
@@ -57,6 +58,48 @@ export class FarWorld {
     };
     this.land.position.y = -0.05; this.land.receiveShadow = false; scene.add(this.land);
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.s = new THREE.Vector3(); this.p = new THREE.Vector3(); this.c = new THREE.Color();
+    // physical block pool: far buildings that get hit break into blocks that fall, tumble and pile up
+    const MC = 6000; this.MC = MC;
+    this.cmesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), this.mat, MC); this.cmesh.frustumCulled = false; this.cmesh.count = MC;
+    this.cmesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MC * 3), 3); this.cmesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.bs = new BodySet(this.cmesh, MC, 4); this.bs.hr = new Float32Array(MC); for (let i = 0; i < MC; i++) { this.bs.state[i] = 3; this.bs.set(i, 0, -9999, 0, 0, 0, 0, 0, 0, 0); }
+    this.free = []; for (let i = MC - 1; i >= 0; i--) this.free.push(i);
+    this.groups = []; this.pend = []; this.ax = 0; this.az = 0; this.cmesh.position.set(0, 0, 0); scene.add(this.cmesh);
+    this.bs.onImpact = (i, sp) => { if (sp > 22 && this.dustBudget > 0 && Math.random() < 0.12) { this.dustBudget--; const k = i * 3; this.fx.dust(this.bs.p[k] + this.ax, 2, this.bs.p[k + 2] + this.az, 5, 12); } };
+    this.dustBudget = 0; this.hit = null;
+  }
+  /* turn building i into physical blocks; blocks near the hit point fly, the rest collapse when their support is gone */
+  shatter(i) {
+    const w = this.bw[i], d = this.bd[i], h = this.bh[i], t = this.top[i], th = t >= 0 ? this.bh[t] : 0;
+    const nx = Math.max(2, Math.min(4, Math.round(w / 16))), nz = Math.max(2, Math.min(4, Math.round(d / 16))), nfm = Math.max(3, Math.min(11, Math.ceil(h / 13))), nft = th > 0 ? 2 : 0, nf = nfm + nft;
+    const need = nx * nz * nfm + nft; if (need > this.free.length) { const g = this.groups.shift(); if (g) for (const c of g.ids) { this.bs.kill(c); this.free.push(c); g.alive = false; } }
+    if (need > this.free.length) return false;
+    const bx = this.bx[i], bz = this.bz[i];
+    if (this.groups.length === 0 && Math.hypot(bx - this.ax, bz - this.az) > 3000) { this.ax = bx; this.az = bz; this.cmesh.position.set(this.ax, 0, this.az); } else if (Math.hypot(bx - this.ax, bz - this.az) > 30000) return false;
+    const g = { nx, nz, nf, nfm, ids: [], idx: new Int32Array(nx * nz * nf).fill(-1), alive: true, nxt: 0, hit: this.hit }; const cwx = w / nx, cwz = d / nz, chm = h / nfm, cht = th / Math.max(1, nft), S = this.bs, col = this.c.setRGB(this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]);
+    const mk = (ix, iz, iy, x, y, z, sx, sy, sz) => { const c = this.free.pop(); g.idx[(ix * nz + iz) * nf + iy] = c; g.ids.push(c); S.state[c] = 0; S.hr[c] = sy / 2; S.set(c, x - this.ax, y, z - this.az, 0, 0, 0, sx, sy, sz); this.cmesh.setColorAt(c, col.clone().multiplyScalar(0.92 + Math.random() * 0.16)); this.cb[c] = 0; this.cg[c] = g; this.cc[c * 3] = ix; this.cc[c * 3 + 1] = iz; this.cc[c * 3 + 2] = iy; };
+    for (let ix = 0; ix < nx; ix++) for (let iz = 0; iz < nz; iz++) for (let iy = 0; iy < nfm; iy++) mk(ix, iz, iy, bx - w / 2 + (ix + 0.5) * cwx, (iy + 0.5) * chm, bz - d / 2 + (iz + 0.5) * cwz, cwx, chm, cwz);
+    const mx = (nx - 1) >> 1, mz = (nz - 1) >> 1; for (let k = 0; k < nft; k++) mk(mx, mz, nfm + k, bx, h + (k + 0.5) * cht, bz, w * 0.62, cht, d * 0.62);
+    this.cmesh.instanceMatrix.needsUpdate = true; this.cmesh.instanceColor.needsUpdate = true; this.groups.push(g);
+    // initial damage: blocks inside the blast detach with an outward impulse; at least some ground blocks so the rest follows
+    const hit = this.hit, S2 = this.bs; let any = 0;
+    const out = (c, f) => { const k = c * 3, ex = S2.p[k] + this.ax - (hit ? hit.c.x : bx), ez = S2.p[k + 2] + this.az - (hit ? hit.c.z : bz), dd = Math.hypot(ex, ez) + 0.01, sp = (hit ? hit.f : 30) * f * (0.5 + Math.random() * 0.8); this.detach(g, c, ex / dd * sp, 6 + Math.random() * 14 + sp * 0.25, ez / dd * sp, 1.2); };
+    for (const c of g.ids) { const k = c * 3; if (hit && hit.c.distanceTo(this.p.set(S2.p[k] + this.ax, S2.p[k + 1], S2.p[k + 2] + this.az)) < hit.R * 0.55) { out(c, 1); any++; } }
+    if (!any) for (const c of g.ids) if (this.cc[c * 3 + 2] === 0 && Math.random() < 0.6) { out(c, 0.25); any++; }
+    return true;
+  }
+  detach(g, c, vx, vy, vz, spin) {
+    if (!this.bs.detach(c, vx, vy, vz, spin)) return false;
+    const ix = this.cc[c * 3], iz = this.cc[c * 3 + 1], iy = this.cc[c * 3 + 2];
+    for (const [a, b, e] of [[0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]]) { const n = this.cell(g, ix + a, iz + b, iy + e); if (n >= 0 && this.bs.state[n] === 0) this.pend.push({ c: n, t: 0.12 + Math.random() * 0.2 }); }
+    return true;
+  }
+  cell(g, ix, iz, iy) { if (ix < 0 || iz < 0 || iy < 0 || ix >= g.nx || iz >= g.nz || iy >= g.nf) return -1; return g.idx[(ix * g.nz + iz) * g.nf + iy]; }
+  live(g, ix, iz, iy) { const c = this.cell(g, ix, iz, iy); return c >= 0 && this.bs.state[c] === 0; }
+  supportedBlock(c) {
+    const g = this.cg[c], ix = this.cc[c * 3], iz = this.cc[c * 3 + 1], iy = this.cc[c * 3 + 2]; if (iy === 0) return true; if (this.live(g, ix, iz, iy - 1)) return true;
+    if (iy >= g.nfm) return false;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.live(g, ix + a, iz + b, iy) && this.live(g, ix + a, iz + b, iy - 1)) return true; return false;
   }
   setWin(v) { this.mat.emissiveIntensity = v * 0.55; }
   gen(camX, camZ) {
@@ -88,22 +131,27 @@ export class FarWorld {
   }
   kill(i) {
     if (this.gone[i]) return; this.gone[i] = 1; this.dead.add(this.key[i]); this.killed++;
-    this.falling.push({ i, t: 0 }); const t = this.top[i]; if (t >= 0 && !this.gone[t]) { this.gone[t] = 1; this.falling.push({ i: t, t: 0 }); }
+    const t = this.top[i]; if (t >= 0 && !this.gone[t]) this.gone[t] = 1;
+    if (this.shatter(i)) { this.write(i, 0.0001, 0); if (t >= 0) this.write(t, 0.0001, 0); this.mesh.instanceMatrix.needsUpdate = true; }
+    else { this.falling.push({ i, t: 0 }); if (t >= 0) this.falling.push({ i: t, t: 0 }); }
     if (this.fxBudget > 0) { this.fxBudget--; this.fx.dust(this.bx[i], Math.min(30, this.bh[i] * 0.4), this.bz[i], 6, 14); if (Math.random() < 0.3) this.fx.addFire(new THREE.Vector3(this.bx[i], 3, this.bz[i]), 7); }
   }
   /** apply fn(i) -> bool to each building near a point (rough 2D reject first) */
   scan(cx, cz, rad, fn) {
-    this.fxBudget = 40; let n = 0;
+    this.fxBudget = 40; this.dustBudget = 30; let n = 0;
     for (let i = 0; i < this.n; i++) { if (this.gone[i] || this.top[i] === -2) continue; const dx = this.bx[i] - cx, dz = this.bz[i] - cz; if (dx * dx + dz * dz > (rad + 70) * (rad + 70)) continue; if (fn(i, dx, dz)) { this.kill(i); n++; } }
     return n;
   }
-  blast(c, R) { return this.scan(c.x, c.z, R, (i, dx, dz) => { const ex = Math.max(0, Math.abs(dx) - this.bw[i] / 2), ez = Math.max(0, Math.abs(dz) - this.bd[i] / 2); const ey = Math.max(0, c.y - this.bh[i] * 1.2); return ex * ex + ez * ez + ey * ey < R * R * 1.1; }); }
-  band(c, r0, r1, maxH) { return this.scan(c.x, c.z, r1, (i, dx, dz) => { const d = Math.hypot(dx, dz); return d >= r0 - 20 && d <= r1 + 20 && this.by[i] < maxH; }); }
-  disc(c, R, prob) { return this.scan(c.x, c.z, R, (i, dx, dz) => Math.hypot(dx, dz) < R && Math.random() < prob); }
+  blast(c, R) { this.hit = { c: c.clone ? c.clone() : c, R, f: 45 }; return this.scan(c.x, c.z, R, (i, dx, dz) => { const ex = Math.max(0, Math.abs(dx) - this.bw[i] / 2), ez = Math.max(0, Math.abs(dz) - this.bd[i] / 2); const ey = Math.max(0, c.y - this.bh[i] * 1.2); return ex * ex + ez * ez + ey * ey < R * R * 1.1; }); }
+  band(c, r0, r1, maxH) { this.hit = { c, R: 0, f: 55 }; return this.scan(c.x, c.z, r1, (i, dx, dz) => { const d = Math.hypot(dx, dz); return d >= r0 - 20 && d <= r1 + 20 && this.by[i] < maxH; }); }
+  disc(c, R, prob) { this.hit = { c, R: 0, f: 40 }; return this.scan(c.x, c.z, R, (i, dx, dz) => Math.hypot(dx, dz) < R && Math.random() < prob); }
   update(cam, dt) {
     const cx = Math.floor(cam.x / CELL), cz = Math.floor(cam.z / CELL);
     this.land.position.set(Math.round(cam.x / CELL) * CELL, -0.05, Math.round(cam.z / CELL) * CELL);
     if (cx !== this.cx || cz !== this.cz) this.gen(cam.x, cam.z);
+    for (let i = this.pend.length - 1; i >= 0; i--) { const q = this.pend[i]; q.t -= dt; if (q.t > 0) continue; this.pend[i] = this.pend[this.pend.length - 1]; this.pend.pop(); const c = q.c; if (this.bs.state[c] !== 0 || !this.cg[c] || !this.cg[c].alive) continue; if (!this.supportedBlock(c)) this.detach(this.cg[c], c, (Math.random() - .5) * 6, -1, (Math.random() - .5) * 6, 0.6); }
+    if (this.pend.length > 6000) this.pend.length = 6000;
+    this.bs.update(dt);
     if (this.falling.length) {
       for (let k = this.falling.length - 1; k >= 0; k--) { const f = this.falling[k]; f.t += dt; const u = Math.min(1, f.t / 0.9); this.write(f.i, 1 - u * u, u); if (u >= 1) { this.write(f.i, 0.0001, 0); this.falling.splice(k, 1); } }
       this.mesh.instanceMatrix.needsUpdate = true;

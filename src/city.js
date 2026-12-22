@@ -82,10 +82,11 @@ export class BodySet {
       this.age[i] += dt;
       if (this.onStep) this.onStep(i);
       if (this.state[i] !== 1) { this.write(i); continue; }
-      if (p[k + 1] < this.rad) {
+      const rd = this.hr ? this.hr[i] : this.rad;
+      if (p[k + 1] < rd) {
         const sp = Math.hypot(v[k], v[k + 1], v[k + 2]);
         if (this.onImpact && -v[k + 1] > 5) this.onImpact(i, -v[k + 1]);
-        p[k + 1] = this.rad;
+        p[k + 1] = rd;
         v[k + 1] = -v[k + 1] * 0.22; v[k] *= 0.62; v[k + 2] *= 0.62;
         w[k] *= 0.5; w[k + 1] *= 0.5; w[k + 2] *= 0.5;
         if (sp < 6 || this.age[i] > 18) {
