@@ -10,6 +10,7 @@ import { Hero, makeHammer } from './hero.js';
 import { Boss } from './boss.js';
 import { FarWorld, WORLD_HALF } from './world.js';
 import { makePowers } from './powers.js';
+import { Emberwyrm, Stonewarden } from './bosses2.js';
 import { initAudio, sfx, beamHum } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -33,7 +34,7 @@ const hemi = new THREE.HemisphereLight(0x8aa0d8, 0x40302c, 1.0); scene.add(hemi)
 
 const city = new City(scene, undefined, { lite: IS_TOUCH });
 const fx = new FX(scene, camera, renderer);
-const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void'), new Hero(scene, 'fire'), new Hero(scene, 'nature')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
+const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void'), new Hero(scene, 'fire'), new Hero(scene, 'nature'), new Hero(scene, 'trick')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -103,6 +104,7 @@ const HEROES = [
     { name: 'Oblivion', th: 'ความว่างเปล่ากลืนกินทุกอย่างในวงกว้าง', icon: '⬤', cd: 24, col: [2.4, 2.2, 3.6] } ] },
   { name: 'PYRRAX', powers: [] },
   { name: 'VERDALUNE', powers: [] },
+  { name: 'SYLTHAR', powers: [] },
 ];
 let POWERS = HEROES[0].powers;
 let sel = 0; const cdT = new Array(10).fill(0);
@@ -150,9 +152,11 @@ const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) =>
 const bosses = [];
 function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => { e.style.opacity = 0; }, 2500); }
 function pickBoss() { let best = null, bd = 1e12; for (const b of bosses) { if (!b.alive) continue; const d = b.pos.distanceTo(P.pos) + (b.dead ? 5000 : 0); if (d < bd) { bd = d; best = b; } } boss = best; }
+let bossNext = 0;
 function summonBoss() {
   if (!started || bosses.filter(b => b.alive).length >= 12) return;
-  const b = new Boss(scene, bossCtx); b.start(P.pos, Math.random() * 6.28); bosses.push(b); pickBoss(); $('bossbar').style.display = 'block'; sfx.boom(6, 1);
+  const kinds = [[Boss, 'ORBIVORE'], [Emberwyrm, 'EMBERWYRM'], [Stonewarden, 'STONEWARDEN']], k = kinds[bossNext++ % 3];
+  const b = new k[0](scene, { ...bossCtx, onDeath: () => toast(k[1] + ' ถูกกำจัด!') }); toast('บอสปรากฏ: ' + k[1]); b.start(P.pos, Math.random() * 6.28); bosses.push(b); pickBoss(); $('bossbar').style.display = 'block'; sfx.boom(6, 1);
 }
 $('endB').onclick = () => location.reload();
 
@@ -160,7 +164,9 @@ $('endB').onclick = () => location.reload();
 let dustBudget = 0;
 city.dustCb = (x, y, z, sp) => { if (dustBudget-- > 0) { fx.dust(x, Math.max(1, y), z, 2, 4 + sp * 0.2); if (Math.random() < 0.1) sfx.crash(Math.max(0, 0.4 - camera.position.distanceTo(new THREE.Vector3(x, y, z)) / 500)); } };
 function vol(pos) { return Math.max(0.05, 1 - camera.position.distanceTo(pos) / 700); }
+let echoT = 0, inEcho = false;
 function explode(pos, R, force, pal = 'fire', big = false, noBoss = false) {
+  if (echoT > 0 && !inEcho && R >= 9) { const p2 = pos.clone(), R2 = R * 1.35, F2 = Math.min(190, force * 1.2); later(1.1, () => { inEcho = true; fx.addRing(new THREE.Vector3(p2.x, p2.y + 2, p2.z), 0x60ff90, R2 * 2.2, 0.5); explode(p2, R2, F2, 'green', big, noBoss); inEcho = false; }); }
   const n = city.blast(pos, R, force);
   if (!noBoss) for (const b of bosses) if (b.alive && !b.dead && pos.distanceTo(b.pos) < b.R + R * 0.5) { b.damage(R * 45, pos); fx.burst(pos, 14, 50, 'fire', 3); }
   fx.explosion(pos, R, pal);
@@ -1018,13 +1024,13 @@ function cast(i) {
   CASTS[heroIdx][i]?.();
 }
 let castHold = 0;
-const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion], [null], [null]];
+const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion], [null], [null], [null]];
 
 /* ================= bespoke skills: every one of the 70 skills has its own mechanic + look ================= */
 const extraUps = [];
-const PW = makePowers({ fx, city, sfx, P, look, scene, explode: (...a) => explode(...a), later, vol, gaim: () => aim, gboss: () => boss, aimBoss: () => aimBoss, bossPoint, groundPoint, hand: i => hero.handPos(i), setInv: v => { invuln = Math.max(invuln, v); }, ups: extraUps, setSlow: v => { timeScale = v ? 0.25 : 1; $('slowmo').style.opacity = v ? 1 : 0; }, timeScale: () => timeScale, heal: n => { hp = Math.min(maxHp, hp + n); }, getHero: () => hero, held: () => mouseDown || keys['Digit' + (sel + 1)] || (sel === 9 && keys['Digit0']), setDist: d => { P.dist = d; } });
+const PW = makePowers({ fx, city, sfx, P, look, scene, explode: (...a) => explode(...a), later, vol, gaim: () => aim, gboss: () => boss, aimBoss: () => aimBoss, bossPoint, groundPoint, hand: i => hero.handPos(i), setInv: v => { invuln = Math.max(invuln, v); }, ups: extraUps, setSlow: v => { timeScale = v ? 0.25 : 1; $('slowmo').style.opacity = v ? 1 : 0; }, timeScale: () => timeScale, echoOn: s => { echoT = s; }, heal: n => { hp = Math.min(maxHp, hp + n); }, getHero: () => hero, held: () => mouseDown || keys['Digit' + (sel + 1)] || (sel === 9 && keys['Digit0']), setDist: d => { P.dist = d; } });
 const TH = [
-  { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] }, { col: [4, 1.5, 0.3] }, { col: [1.4, 3.6, 0.9] },
+  { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] }, { col: [4, 1.5, 0.3] }, { col: [1.4, 3.6, 0.9] }, { col: [0.7, 3.6, 1.4] },
 ];
 // Final 10-skill kits (slot 1 = hold skill). `keep` reuses an existing hero-specific cast, `T` a new bespoke one.
 const KEEP = (h, name) => { const i = HEROES[h].powers.findIndex(p => p.name === name); return { p: HEROES[h].powers[i], c: CASTS[h][i] }; };
@@ -1040,8 +1046,9 @@ const KITS = [
 ];
 KITS.push([NEW(7, 'g1', 'Magma Geyser', 'น้ำพุแมกมาปะทุรัวที่จุดเล็ง (กดค้าง)', '♨', 0), NEW(7, 'volcano', 'Volcano Birth', 'ภูเขาไฟงอกจากพื้นพ่นลาวาระเบิด 6 วินาที', '🌋', 16), NEW(7, 'pyro', 'Pyroclastic Surge', 'กลุ่มเถ้าไฟกวาดราบรอบตัวไกลสุด 300 ม.', '☁', 12), NEW(7, 'dome', 'Firestorm Dome', 'โดมไฟครอบพื้นที่ ฝนไฟข้างในแล้วระเบิดยุบ', '◓', 14), NEW(7, 'dragon', 'Fire Dragon', 'มังกรเพลิงบินคดเคี้ยวเผาเมืองตามเส้นทาง', '🐉', 15), NEW(7, 'fists', 'Crater Fists', 'หมัดยักษ์ทุบพื้น 8 ครั้งเป็นแนวยาว', '👊', 11), NEW(7, 'napalm', 'Napalm Pools', 'กระป๋องเนปาล์มตกเป็นแอ่งไฟลุกไหม้ระเบิดซ้ำ', '☄', 12), NEW(7, 'star', 'Magma Star', 'ลำแมกมา 8 แฉกพุ่งออกจากตัวเป็นรูปดาว', '✶', 13), NEW(7, 'golem', 'Lava Golem', 'ยักษ์ลาวาเดินต่อยตึก 8 วินาที', '🗿', 18), NEW(7, 'sun', 'Solar Descent', 'ดวงอาทิตย์จิ๋วลงมาช้าๆ เผาเมืองแล้วระเบิดล้างย่าน', '☀', 26)]);
 KITS.push([NEW(8, 'g2', 'Vine Lash', 'แส้เถาวัลย์ฟาดรัวที่จุดเล็ง (กดค้าง)', '❦', 0), NEW(8, 'roots', 'Colossal Roots', 'รากยักษ์ทะลุพื้นฉีกตึกขึ้นฟ้า', '🌿', 12), NEW(8, 'worldtree', 'World Tree', 'ต้นไม้ยักษ์งอกดันเมือง แล้วแตกเป็นเมล็ดระเบิด', '🌳', 18), NEW(8, 'sink', 'Gaia Sinkhole', 'พื้นยุบเป็นหลุมกลืนตึก', '⭘', 13), NEW(8, 'stampede', 'Mammoth Stampede', 'ฝูงแมมมอธวิญญาณ 3 ตัวบดเมือง', '🐘', 15), NEW(8, 'thorns', 'Thorn Eruption', 'หนามยักษ์พุ่งจากพื้นเป็นแถวแทงตึก', '▲', 10), NEW(8, 'earthwave', 'Earthwave', 'คลื่นแผ่นดินม้วนตัวพุ่งไปข้างหน้า', '〰', 11), NEW(8, 'lens', 'Solar Lens', 'เลนส์ฟ้าโฟกัสแสงเผาเป็นเกลียวยาว', '◎', 14), NEW(8, 'bloom', 'Bloom Nova', 'ดอกไม้ยักษ์บานแล้วกลีบมีดพุ่งฟันรอบทิศ', '✿', 16), NEW(8, 'overgrowth', 'Overgrowth', 'เถาวัลย์ทั่วย่านรัดบีบเมืองพังทั้งแถบ', '🕸', 24)]);
+KITS.push([NEW(9, 'g3', 'Emerald Ribbons', 'ริบบิ้นเวทมรกต 5 เส้นพุ่งจากมือไปทั่วจุดเล็ง (กดค้าง)', '〰', 0), NEW(9, 'blink', 'Blink Barrage', 'วาร์ป 6 จุดรอบเป้าหมายพร้อมยิงระเบิดทุกครั้ง', '✧', 12), NEW(9, 'daggers', 'Phantom Daggers', 'กริชผีเขียว 44 เล่มลอยวนแล้วพุ่งเข้าหาเป้า', '🗡', 11), NEW(9, 'spear', 'Scepter Spear', 'หอกเวทพุ่งไกลทะลวงตึกเป็นแนวยาวแล้วระเบิด', '➳', 10), NEW(9, 'throne', 'Throne of Mischief', 'นั่งบัลลังก์ ริบบิ้นพุ่งออกรอบทิศ (กดค้างเพื่อยืดเวลา)', '♛', 18), NEW(9, 'echo', 'Echo Strike', 'ทุกระเบิดใน 5 วินาทีจะก้องซ้ำใหญ่ขึ้นอีกครั้ง', '↻', 16), NEW(9, 'serpents', 'Serpent Swarm', 'งูเวท 16 ตัวเลื้อยคดเคี้ยวไประเบิดที่ตึก', '🐍', 10), NEW(9, 'shell', 'Shell Game', 'โดม 3 อันสลับที่กัน มีแค่ 1 อันที่ระเบิดจริง', '◔', 13), NEW(9, 'timedoor', 'Time Door', 'ประตูเวลาพ่นห่วงพลัง 16 ห่วงถล่มไปข้างหน้า', '⛩', 14), NEW(9, 'apocalypse', 'False Apocalypse', 'ภาพลวงวันสิ้นโลก แล้วความจริงระเบิดทั้งย่าน', '☄', 28)]);
 KITS.forEach((kit, h) => { HEROES[h].powers = kit.map(k => k.p); CASTS[h] = [null, ...kit.slice(1).map(k => k.c)]; });
-HEROES[7].powers[0].hold = true; HEROES[8].powers[0].hold = true; HEROES[7].powers[0].icon = '♨'; const HOLDFN = { 7: PW.g1, 8: PW.g2 };
+HEROES[7].powers[0].hold = true; HEROES[8].powers[0].hold = true; HEROES[9].powers[0].hold = true; HEROES[7].powers[0].icon = '♨'; const HOLDFN = { 7: PW.g1, 8: PW.g2, 9: PW.g3 };
 POWERS = HEROES[heroIdx].powers;
 buildSlots(); select(0);
 
@@ -1172,6 +1179,7 @@ function frame() {
     else { aimHit = !!r; aim = r ? r.point : camera.position.clone().addScaledVector(look, 500); }
   }
   // casting
+  if (echoT > 0) echoT -= raw;
   if (started) {
     cdT.forEach((v, i) => { if (v > 0) cdT[i] = Math.max(0, v - dt); });
     const held = mouseDown && POWERS[sel].hold && locked !== false; beam.on = held && heroIdx === 0; sparksOn = held && heroIdx === 1; voltOn = held && heroIdx === 2; hexOn = held && heroIdx === 3; gemOn = held && heroIdx === 4; gatOn = held && heroIdx === 5; tendOn = held && heroIdx === 6;

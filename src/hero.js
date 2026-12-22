@@ -12,7 +12,7 @@ export function makeHammer() {
 /* Original character: "Vaelor, the Hollow King" — horned iron visor, violet cloak, obsidian armor */
 export class Hero {
   constructor(scene, style = 'king') {
-    const mage = style === 'mage', storm = style === 'storm', witch = style === 'witch', titan = style === 'titan', tech = style === 'tech', voidh = style === 'void', fire = style === 'fire', nature = style === 'nature', plain = mage || storm || witch || titan || tech || voidh || fire || nature;
+    const mage = style === 'mage', storm = style === 'storm', witch = style === 'witch', titan = style === 'titan', tech = style === 'tech', voidh = style === 'void', fire = style === 'fire', nature = style === 'nature', trick = style === 'trick', plain = mage || storm || witch || titan || tech || voidh || fire || nature || trick;
     this.root = new THREE.Group(); scene.add(this.root);
     this.body = new THREE.Group(); this.root.add(this.body);
     const iron = new THREE.MeshStandardMaterial({ color: 0x2b2d36, metalness: 0.9, roughness: 0.32 });
@@ -29,6 +29,7 @@ export class Hero {
     if (voidh) { iron.color.set(0x050508); plate.color.set(0x16161e); iron.metalness = 0.3; plate.metalness = 0.4; cloth.color.set(0x07070b); cloth2.color.set(0x030305); trim.color.set(0xffffff); trim.emissive.set(0xc8c0ff); trim.emissiveIntensity = 1.6; this.glow.color.setRGB(3.6, 3.4, 4.4); }
     if (fire) { iron.color.set(0x1a0d08); plate.color.set(0x3a1a10); cloth.color.set(0x8a1c05); cloth2.color.set(0x3a0a02); trim.color.set(0xff8a20); trim.emissive.set(0xff5a00); trim.emissiveIntensity = 1.6; this.glow.color.setRGB(4, 1.5, 0.3); }
     if (nature) { iron.color.set(0x3a2a1a); plate.color.set(0x5a7a3a); cloth.color.set(0x2a6a2a); cloth2.color.set(0x123a14); trim.color.set(0x9aff60); trim.emissive.set(0x40d020); this.glow.color.setRGB(1.4, 3.6, 0.9); }
+    if (trick) { iron.color.set(0x0e2a1a); plate.color.set(0x1d4a2c); cloth.color.set(0x0f4a2a); cloth2.color.set(0x07261a); trim.color.set(0xc8a24a); trim.emissive.set(0x40ff90); trim.emissiveIntensity = 0.9; this.glow.color.setRGB(0.8, 4, 1.6); }
     if (mage) { iron.color.set(0xcdb880); plate.color.set(0xf1e4bd); cloth.color.set(0xefe6d2); cloth2.color.set(0x2c7c86); trim.color.set(0xffc850); trim.emissive.set(0xffa020); this.glow.color.setRGB(3.4, 2.4, 0.7); }
     const add = (p, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o; };
 
@@ -117,6 +118,12 @@ export class Hero {
       for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { const an = add(this.head, new THREE.ConeGeometry(0.07, 0.9 - k * 0.15, 5), plate, sx * (0.3 + k * 0.12), 0.6 + k * 0.28, 0); an.rotation.z = -sx * (0.5 + k * 0.35); }
       for (let i = 0; i < 9; i++) { const l = add(this.body, new THREE.SphereGeometry(0.3, 8, 6), trim, Math.cos(i / 9 * 6.28) * 0.85, 4.05, Math.sin(i / 9 * 6.28) * 0.5); l.scale.set(1, 0.3, 1.6); l.rotation.y = i; }
       add(this.body, new THREE.TorusGeometry(0.75, 0.08, 6, 20), this.glow, 0, 3.0, 0).rotation.x = Math.PI / 2;
+    }
+    if (trick) {
+      const hornM = new THREE.MeshStandardMaterial({ color: 0x120e08, metalness: 0.9, roughness: 0.25, emissive: 0x6a5010, emissiveIntensity: 0.5 });
+      for (const sx of [-1, 1]) { const h = add(this.head, new THREE.TorusGeometry(1.1, 0.07, 6, 24, 2.3), hornM, sx * 0.5, 0.5, 0); h.rotation.z = sx > 0 ? 0.05 : Math.PI - 0.05 - 2.3 + 0.05; h.rotation.y = 0; h.scale.set(0.8, 1.35, 1); }
+      add(this.head, new THREE.TorusGeometry(0.6, 0.08, 6, 20), hornM, 0, 0.5, 0).rotation.x = HALF();
+      for (let i = 0; i < 6; i++) { const r = add(this.body, new THREE.PlaneGeometry(0.25, 2.2 + (i % 3) * 0.7), this.glow, Math.cos(i / 6 * 6.28) * 1.5, 2.6, Math.sin(i / 6 * 6.28) * 0.9); r.rotation.y = i; r.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 3, 1.2), transparent: true, opacity: 0.45, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }); }
     }
     if (witch) {
       for (const sx of [-1, 1]) { const sp = add(this.head, new THREE.ConeGeometry(0.1, 1.1, 6), trim, sx * 0.4, 0.8, 0.05); sp.rotation.z = -sx * 0.55; const sp2 = add(this.head, new THREE.ConeGeometry(0.08, 0.7, 6), trim, sx * 0.18, 0.9, 0.1); sp2.rotation.z = -sx * 0.25; }

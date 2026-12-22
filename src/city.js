@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export const CW = 5.5, CH = 4.2;
+export let CW = 5.5, CH = 4.2; const CW0 = 5.5, CH0 = 4.2; let F = 1;
 const G = 32;
 const HALF = Math.PI / 2;
 
@@ -21,7 +21,7 @@ export class BodySet {
     this.age = new Float32Array(n);
     this.active = []; this.rubble = [];
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.vp = new THREE.Vector3(); this.vs = new THREE.Vector3();
-    this.onImpact = null; this.onStep = null;
+    this.onImpact = null; this.onStep = null; this.dmin = 1e9; this.dmax = -1; this.ready = false;
   }
   set(i, x, y, z, rx, ry, rz, sx, sy, sz) {
     const k = i * 3; this.p[k] = x; this.p[k + 1] = y; this.p[k + 2] = z;
@@ -31,6 +31,7 @@ export class BodySet {
     this.write(i);
   }
   write(i) {
+    if (i < this.dmin) this.dmin = i; if (i > this.dmax) this.dmax = i;
     const k = i * 3;
     this.e.set(this.r[k], this.r[k + 1], this.r[k + 2]); this.q.setFromEuler(this.e);
     this.vp.set(this.p[k], this.p[k + 1], this.p[k + 2]); this.vs.set(this.s[k], this.s[k + 1], this.s[k + 2]);
@@ -99,7 +100,11 @@ export class BodySet {
       if (p[k + 1] < -60) this.kill(i);
       this.write(i);
     }
-    if (moved || this.dirty) { this.mesh.instanceMatrix.needsUpdate = true; this.dirty = false; }
+    if (moved || this.dirty) {
+      const am = this.mesh.instanceMatrix; am.needsUpdate = true; this.dirty = false;
+      if (this.ready && this.dmax >= this.dmin && am.clearUpdateRanges) { am.clearUpdateRanges(); am.addUpdateRange(this.dmin * 16, (this.dmax - this.dmin + 1) * 16); }
+      this.ready = true; this.dmin = 1e9; this.dmax = -1;
+    }
   }
   /** mirror-fold slam: throw active bodies near c down & inward */
   slam(c, R, speed) {
@@ -175,7 +180,7 @@ const hk = (x, z) => Math.floor((x + 1024) / 32) * 128 + Math.floor((z + 1024) /
 /* ====== the city ====== */
 export class City {
   constructor(scene, rng = mulberry32(1337), opts = {}) {
-    this.scene = scene; this.rng = rng; LIM = opts.lite ? 7 : 12; this.lite = !!opts.lite;
+    this.scene = scene; this.rng = rng; LIM = opts.lite ? 7 : 12; this.lite = !!opts.lite; F = opts.lite ? 1 : 2; CW = CW0 / F; CH = CH0 / F;
     this.buildings = []; this.hash = new Map(); this.destroyed = 0; this.total = 0;
     this.pending = []; this.dustCb = null; this.blocks = []; this.paths = []; this.fountains = []; this.lamps = []; this.ponds = PONDS;
     this.overlay = [];
@@ -336,7 +341,7 @@ export class City {
   /* ---- buildings ---- */
   buildBuildings() {
     const rnd = this.rng, specs = [];
-    const add = (kind, x0, z0, nx, nz, nf) => specs.push({ x0, z0, nx, nz, nf, kind, col: PAL[kind][(rnd() * PAL[kind].length) | 0] });
+    const CWo = CW0, add = (kind, x0, z0, nx, nz, nf) => specs.push({ x0, z0, nx: nx * F, nz: nz * F, nf: nf * F, kind, col: PAL[kind][(rnd() * PAL[kind].length) | 0] });
     for (const B of this.blocks) {
       const { bx, bz, kind, u, v } = B; if (kind === 'park') continue;
       const dd = Math.hypot(u, v + 2), t = Math.max(0, 1 - dd / 9);
@@ -346,34 +351,38 @@ export class City {
           let nx = rnd() < 0.7 ? 3 : 4, nz = rnd() < 0.7 ? 3 : 4, nf;
           if (kind === 'downtown') { nf = 6 + Math.floor(Math.pow(rnd(), 1.3) * (8 + 34 * Math.pow(t, 1.1))); if (t > 0.5 && rnd() < 0.16) { nf = 42 + ((rnd() * 14) | 0); nx = nz = 4; } }
           else { nf = 3 + Math.floor(rnd() * 9); if (rnd() < 0.2) { nf = 2 + ((rnd() * 2) | 0); nx = 3; nz = 3; } }
-          const w = nx * CW, d = nz * CW;
+          const w = nx * CWo, d = nz * CWo;
           add(kind, cx - w / 2 + (rnd() - 0.5) * (22 - w), cz - d / 2 + (rnd() - 0.5) * (22 - d), nx, nz, nf);
         }
       } else if (kind === 'resid') {
         for (const ox of [-16.7, 0, 16.7]) for (const oz of [-16.7, 0, 16.7]) {
           if (rnd() < 0.22) continue; const cx = bx + ox + (rnd() - 0.5) * 2, cz = bz + oz + (rnd() - 0.5) * 2; if (nearRound(cx, cz, 34)) continue;
-          add('resid', cx - CW, cz - CW, 2, 2, 1 + ((rnd() * (rnd() < 0.15 ? 5 : 3)) | 0));
+          add('resid', cx - CWo, cz - CWo, 2, 2, 1 + ((rnd() * (rnd() < 0.15 ? 5 : 3)) | 0));
         }
       } else {
         for (const oz of [-13, 13]) {
           if (rnd() < 0.1) continue; const nz = rnd() < 0.5 ? 3 : 4, cx = bx + (rnd() - 0.5) * 10, cz = bz + oz; if (nearRound(cx, cz, 40)) continue;
           if (v === 9 && Math.abs(oz) < 8) continue;
-          add('indus', cx - 3 * CW, cz - nz * CW / 2, 6, nz, 2 + ((rnd() * 2) | 0));
+          add('indus', cx - 3 * CWo, cz - nz * CWo / 2, 6, nz, 2 + ((rnd() * 2) | 0));
           if (rnd() < 0.35) add('indus', bx + (rnd() < 0.5 ? -20 : 20), cz + (oz > 0 ? 9 : -9) * 0, 1, 1, 10 + ((rnd() * 8) | 0));
         }
       }
     }
     let total = 0;
     for (const s of specs) {
-      s.f1 = s.nf; s.f2 = s.nf;
-      if (s.nf > 13 && s.nx >= 3 && s.nz >= 3) { s.f1 = Math.floor(s.nf * (0.55 + rnd() * 0.15)); if (s.nf > 26) s.f2 = Math.floor(s.nf * 0.86); }
-      s.mx = (s.nx - 1) >> 1; s.mz = (s.nz - 1) >> 1;
+      s.f1 = s.nf; s.f2 = s.nf; const nf0 = s.nf / F, nx0 = s.nx / F, nz0 = s.nz / F;
+      if (nf0 > 13 && nx0 >= 3 && nz0 >= 3) { s.f1 = Math.floor(nf0 * (0.55 + rnd() * 0.15)) * F; if (nf0 > 26) s.f2 = Math.floor(nf0 * 0.86) * F; }
+      s.mx = ((nx0 - 1) >> 1) * F; s.mz = ((nz0 - 1) >> 1) * F;
       s.idx = new Int32Array(s.nx * s.nz * s.nf).fill(-1); s.base = total; let cnt = 0;
       for (let ix = 0; ix < s.nx; ix++) for (let iz = 0; iz < s.nz; iz++) for (let iy = 0; iy < s.nf; iy++) {
-        const tier = iy < s.f1 ? 0 : iy < s.f2 ? 1 : 2; let ok = true;
-        if (tier === 1) ok = ix >= 1 && ix <= s.nx - 2 && iz >= 1 && iz <= s.nz - 2;
-        if (tier === 2) ok = ix === s.mx && iz === s.mz;
-        if (!ok) continue; s.idx[(ix * s.nz + iz) * s.nf + iy] = total + cnt; cnt++;
+        const tier = iy < s.f1 ? 0 : iy < s.f2 ? 1 : 2; let ok = true, xa = 0, xb = s.nx - 1, za = 0, zb = s.nz - 1, y0 = 0, y1 = s.f1 - 1;
+        if (tier === 1) { xa = F; xb = s.nx - 1 - F; za = F; zb = s.nz - 1 - F; y0 = s.f1; y1 = s.f2 - 1; ok = ix >= xa && ix <= xb && iz >= za && iz <= zb; }
+        if (tier === 2) { xa = s.mx; xb = s.mx + F - 1; za = s.mz; zb = s.mz + F - 1; y0 = s.f2; y1 = s.nf - 1; ok = ix >= xa && ix <= xb && iz >= za && iz <= zb; }
+        if (tier === 0 && s.f1 === s.nf) y1 = s.nf - 1;
+        if (!ok) continue;
+        // hollow interior: keep outer walls, the floor of each tier and its roof layer (when F>1)
+        if (F > 1 && ix > xa && ix < xb && iz > za && iz < zb && iy > y0 && iy < y1) continue;
+        s.idx[(ix * s.nz + iz) * s.nf + iy] = total + cnt; cnt++;
       }
       s.count = cnt; total += cnt; s.alive = cnt;
     }

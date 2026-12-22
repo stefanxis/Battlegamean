@@ -35,3 +35,8 @@ Buildings (hand-built city and the streamed far world) break into blocks. Blocks
 
 ## New heroes
 PYRRAX (magma lord) and VERDALUNE (nature goddess), 10 skills each, all high-destruction. Aurelis' Hourglass Rewind is now a ring that follows you while the button is held, rewinding broken blocks as you move.
+
+## Finer destruction + more
+- Desktop city blocks are now 2.75 x 2.1 m (about 450k blocks, hollow shells); touch devices keep the coarser blocks. Far-world buildings break into up to ~600 blocks each.
+- Bosses: B summons ORBIVORE, EMBERWYRM and STONEWARDEN in turn (3 skills each).
+- SYLTHAR: original emerald trickster-sorcerer hero (10 skills, hold skill + Echo Strike that repeats explosions).

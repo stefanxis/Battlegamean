@@ -32,7 +32,7 @@ export class FarWorld {
   constructor(scene, fx) {
     this.scene = scene; this.fx = fx; this.dead = new Set(); this.falling = []; this.cx = 1e9; this.cz = 1e9; this.n = 0; this.killed = 0;
     this.bx = new Float32Array(MAXI); this.bz = new Float32Array(MAXI); this.bw = new Float32Array(MAXI); this.bd = new Float32Array(MAXI); this.bh = new Float32Array(MAXI); this.by = new Float32Array(MAXI);
-    this.cg = new Array(6000); this.cc = new Int16Array(6000 * 3); this.cb = new Uint8Array(6000); this.key = new Float64Array(MAXI); this.top = new Int32Array(MAXI); this.col = new Float32Array(MAXI * 3); this.gone = new Uint8Array(MAXI);
+    this.cg = new Array(30000); this.cc = new Int16Array(30000 * 3); this.cb = new Uint8Array(30000); this.key = new Float64Array(MAXI); this.top = new Int32Array(MAXI); this.col = new Float32Array(MAXI * 3); this.gone = new Uint8Array(MAXI);
     const map = wallTex(false), em = wallTex(true);
     this.mat = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.7, metalness: 0.25 });
     this.mat.onBeforeCompile = sh => {
@@ -59,7 +59,7 @@ export class FarWorld {
     this.land.position.y = -0.05; this.land.receiveShadow = false; scene.add(this.land);
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.s = new THREE.Vector3(); this.p = new THREE.Vector3(); this.c = new THREE.Color();
     // physical block pool: far buildings that get hit break into blocks that fall, tumble and pile up
-    const MC = 6000; this.MC = MC;
+    const MC = 30000; this.MC = MC;
     this.cmesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), this.mat, MC); this.cmesh.frustumCulled = false; this.cmesh.count = MC;
     this.cmesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MC * 3), 3); this.cmesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.bs = new BodySet(this.cmesh, MC, 4); this.bs.hr = new Float32Array(MC); for (let i = 0; i < MC; i++) { this.bs.state[i] = 3; this.bs.set(i, 0, -9999, 0, 0, 0, 0, 0, 0, 0); }
@@ -71,14 +71,14 @@ export class FarWorld {
   /* turn building i into physical blocks; blocks near the hit point fly, the rest collapse when their support is gone */
   shatter(i) {
     const w = this.bw[i], d = this.bd[i], h = this.bh[i], t = this.top[i], th = t >= 0 ? this.bh[t] : 0;
-    const nx = Math.max(2, Math.min(4, Math.round(w / 16))), nz = Math.max(2, Math.min(4, Math.round(d / 16))), nfm = Math.max(3, Math.min(11, Math.ceil(h / 13))), nft = th > 0 ? 2 : 0, nf = nfm + nft;
-    const need = nx * nz * nfm + nft; if (need > this.free.length) { const g = this.groups.shift(); if (g) for (const c of g.ids) { this.bs.kill(c); this.free.push(c); g.alive = false; } }
+    const nx = Math.max(3, Math.min(8, Math.round(w / 8))), nz = Math.max(3, Math.min(8, Math.round(d / 8))), nfm = Math.max(4, Math.min(26, Math.ceil(h / 7))), nft = th > 0 ? 3 : 0, nf = nfm + nft;
+    const solid = (ix, iz, iy) => ix === 0 || iz === 0 || ix === nx - 1 || iz === nz - 1 || iy === 0 || iy === nfm - 1; let need = nft; for (let ix = 0; ix < nx; ix++) for (let iz = 0; iz < nz; iz++) for (let iy = 0; iy < nfm; iy++) if (solid(ix, iz, iy)) need++; if (need > this.free.length) { const g = this.groups.shift(); if (g) for (const c of g.ids) { this.bs.kill(c); this.free.push(c); g.alive = false; } }
     if (need > this.free.length) return false;
     const bx = this.bx[i], bz = this.bz[i];
     if (this.groups.length === 0 && Math.hypot(bx - this.ax, bz - this.az) > 3000) { this.ax = bx; this.az = bz; this.cmesh.position.set(this.ax, 0, this.az); } else if (Math.hypot(bx - this.ax, bz - this.az) > 30000) return false;
     const g = { nx, nz, nf, nfm, ids: [], idx: new Int32Array(nx * nz * nf).fill(-1), alive: true, nxt: 0, hit: this.hit }; const cwx = w / nx, cwz = d / nz, chm = h / nfm, cht = th / Math.max(1, nft), S = this.bs, col = this.c.setRGB(this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]);
     const mk = (ix, iz, iy, x, y, z, sx, sy, sz) => { const c = this.free.pop(); g.idx[(ix * nz + iz) * nf + iy] = c; g.ids.push(c); S.state[c] = 0; S.hr[c] = sy / 2; S.set(c, x - this.ax, y, z - this.az, 0, 0, 0, sx, sy, sz); this.cmesh.setColorAt(c, col.clone().multiplyScalar(0.92 + Math.random() * 0.16)); this.cb[c] = 0; this.cg[c] = g; this.cc[c * 3] = ix; this.cc[c * 3 + 1] = iz; this.cc[c * 3 + 2] = iy; };
-    for (let ix = 0; ix < nx; ix++) for (let iz = 0; iz < nz; iz++) for (let iy = 0; iy < nfm; iy++) mk(ix, iz, iy, bx - w / 2 + (ix + 0.5) * cwx, (iy + 0.5) * chm, bz - d / 2 + (iz + 0.5) * cwz, cwx, chm, cwz);
+    for (let ix = 0; ix < nx; ix++) for (let iz = 0; iz < nz; iz++) for (let iy = 0; iy < nfm; iy++) if (solid(ix, iz, iy)) mk(ix, iz, iy, bx - w / 2 + (ix + 0.5) * cwx, (iy + 0.5) * chm, bz - d / 2 + (iz + 0.5) * cwz, cwx, chm, cwz);
     const mx = (nx - 1) >> 1, mz = (nz - 1) >> 1; for (let k = 0; k < nft; k++) mk(mx, mz, nfm + k, bx, h + (k + 0.5) * cht, bz, w * 0.62, cht, d * 0.62);
     this.cmesh.instanceMatrix.needsUpdate = true; this.cmesh.instanceColor.needsUpdate = true; this.groups.push(g);
     // initial damage: blocks inside the blast detach with an outward impulse; at least some ground blocks so the rest follows
