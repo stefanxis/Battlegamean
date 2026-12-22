@@ -25,8 +25,8 @@ button:hover{filter:brightness(1.25)}
 #mini{position:fixed;right:16px;top:14px;border:1px solid #fff3;border-radius:8px;width:180px;height:180px}
 #cross{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid #c9a6ff;border-radius:50%;opacity:.8;pointer-events:none}
 #cross:after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#fff;border-radius:50%}
-#powers{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);display:flex;gap:10px}
-.slot{position:relative;width:92px;height:92px;border:1px solid #fff3;background:#0b0714cc;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+#powers{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);display:flex;gap:6px}
+.slot{position:relative;width:min(80px,8.4vw);height:min(86px,8.4vw);border:1px solid #fff3;background:#0b0714cc;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
 .slot.on{border-color:#c9a0ff;box-shadow:0 0 22px #9a60ff,inset 0 0 18px #7a3cff66;background:#241040dd}
 .slot b{position:absolute;left:6px;top:3px;font-size:12px;color:#aaa}.slot .ic{font-size:34px;line-height:1.1}.slot small{font-size:11px;color:#cdbfee;margin-top:2px}
 .cdm{position:absolute;left:0;bottom:0;width:100%;height:0;background:#000b}
@@ -66,7 +66,7 @@ body.touch #top{left:8px;top:8px;min-width:0;padding:6px 10px;font-size:11px}
 body.touch #top .big{font-size:18px}
 body.touch #mini{width:96px;height:96px;right:8px;top:8px}
 body.touch #powers{bottom:8px;gap:6px}
-body.touch .slot{width:58px;height:58px;border-radius:8px}
+body.touch .slot{width:44px;height:50px;border-radius:7px}body.touch .slot small{display:none}body.touch #powers{gap:4px}
 body.touch .slot small{display:none}body.touch .slot .ic{font-size:24px}body.touch .slot b{font-size:10px}
 body.touch #ptip{bottom:74px;font-size:13px}
 body.touch #slowmo{top:44px}
@@ -97,9 +97,9 @@ body.touch #intro h1{font-size:34px}body.touch .sub{margin-bottom:14px;font-size
   <div id="cross"></div><div id="slowmo">SLOW MOTION</div>
   <div id="bossbar"><div class="bname">ORBIVORE — ผู้กลืนดาวเคราะห์</div><div class="bmeter"><div id="bhp"></div></div><div id="bwarn"></div></div>
   <div id="hpwrap"><div id="hpbar"></div></div>
-  <div id="dum" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);color:#cfe;font-size:13px;background:#0008;padding:4px 12px;border-radius:12px;pointer-events:none"></div><button id="dumBtn" style="pointer-events:auto;z-index:5;position:fixed;top:52px;left:calc(50% + 120px);background:#0b3a22cc;color:#bfffd8;border:1px solid #6aff9a;border-radius:12px;padding:4px 12px;cursor:pointer;font-size:13px">🧍 เสกดัมมี่ (G)</button><div id="ptip"></div><div id="powers"></div>
+  <div id="dum" style="position:fixed;top:56px;left:50%;transform:translateX(-50%);color:#cfe;font-size:13px;background:#0008;padding:4px 12px;border-radius:12px;pointer-events:none"></div><button id="dumBtn" style="pointer-events:auto;z-index:5;position:fixed;top:52px;left:calc(50% + 120px);background:#0b3a22cc;color:#bfffd8;border:1px solid #6aff9a;border-radius:12px;padding:4px 12px;cursor:pointer;font-size:13px">🧍 เสกดัมมี่ (G)</button><div id="coord" style="position:fixed;left:50%;bottom:172px;transform:translateX(-50%);color:#dfe8ff;font-size:12px;background:#0007;padding:3px 12px;border-radius:10px;pointer-events:none;white-space:nowrap"></div><div id="ptip"></div><div id="powers"></div>
   <div id="touchui"><div id="joy"><div id="knob"></div></div><div class="tb" id="bFire">✦</div><div class="tb" id="bUp">▲</div><div class="tb" id="bDown">▼</div><div class="tb" id="bSlow">⏱</div><div class="tb" id="bHero" style="right:max(86px,calc(env(safe-area-inset-right) + 62px));bottom:192px;width:54px;height:54px;font-size:20px;border-color:#ffc850">⇄</div><div class="tb" id="bBoss" style="right:max(24px,env(safe-area-inset-right));bottom:192px;width:54px;height:54px;font-size:22px;border-color:#ff6ad8">👾</div><div class="tb" id="bDum" style="right:max(24px,env(safe-area-inset-right));bottom:132px;width:54px;height:54px;font-size:22px;border-color:#6aff9a">🧍</div><div class="tb" id="bTime" style="right:max(86px,calc(env(safe-area-inset-right) + 62px));bottom:132px;width:54px;height:54px;font-size:22px">☾</div></div>
-  <div id="keys">WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว · 1-6 เลือกพลัง · คลิกซ้ายใช้พลัง · F สโลว์ · N เวลา · B เรียกบอส (ได้หลายตัว) · G เสกดัมมี่ · H สลับฮีโร่ · R รีเซ็ต · <span id="timeName"></span></div>
+  <div id="keys">WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว (กดค้างนานจะ WARP สูงสุด ~9,000 ม./วิ ข้ามแผนที่ 1,000 กม.) · 1-9,0 เลือกพลัง (10 สกิล) · คลิกซ้ายใช้พลัง · F สโลว์ · N เวลา · B เรียกบอส (ได้หลายตัว) · G เสกดัมมี่ · H สลับฮีโร่ · R รีเซ็ต · <span id="timeName"></span></div>
 </div>
 <script src="dist/game.js"></script>
 </body>

@@ -8,6 +8,8 @@ import { City, buildSky } from './city.js';
 import { FX, PAL } from './fx.js';
 import { Hero, makeHammer } from './hero.js';
 import { Boss } from './boss.js';
+import { FarWorld, WORLD_HALF } from './world.js';
+import { makeSkills } from './skills.js';
 import { initAudio, sfx, beamHum } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -101,7 +103,7 @@ const HEROES = [
     { name: 'Oblivion', th: 'ความว่างเปล่ากลืนกินทุกอย่างในวงกว้าง', icon: '⬤', cd: 24, col: [2.4, 2.2, 3.6] } ] },
 ];
 let POWERS = HEROES[0].powers;
-let sel = 0; const cdT = new Array(6).fill(0);
+let sel = 0; const cdT = new Array(10).fill(0);
 const bar = $('powers');
 function buildSlots() {
   bar.innerHTML = '';
@@ -128,11 +130,12 @@ const TIMES = [
   { name: 'กลางวัน', sun: [0.4, 0.75, -0.5], sunCol: 0xfff2dd, sunI: 3.2, hs: 0xbcd4ff, hg: 0x6a6a60, hI: 1.2, fog: 0xbcd2e8, exp: 0.9, win: 0.2, env: 0.5, bloom: 0.5, lamps: false, sky: { horizon: [.75, .85, .95], mid: [.4, .62, .9], top: [.12, .35, .78], cloudA: [1, 1, 1], cloudB: [.7, .78, .9], stars: 0, sunGlow: 1 } },
 ];
 let timeIdx = 0;
+const far = new FarWorld(scene, fx); let warpT = 0, warpMul = 1;
 function applyTime(i) {
   timeIdx = i; const T = TIMES[i], d = new THREE.Vector3(...T.sun).normalize();
   sun.position.copy(d).multiplyScalar(600); sun.color.setHex(T.sunCol); sun.intensity = T.sunI;
   hemi.color.setHex(T.hs); hemi.groundColor.setHex(T.hg); hemi.intensity = T.hI; scene.fog.color.setHex(T.fog);
-  renderer.toneMappingExposure = T.exp; city.sideMat.emissiveIntensity = T.win; scene.environmentIntensity = T.env; bloom.strength = T.bloom; lamps.visible = T.lamps;
+  renderer.toneMappingExposure = T.exp; city.sideMat.emissiveIntensity = T.win; far.setWin(T.win); scene.environmentIntensity = T.env; bloom.strength = T.bloom; lamps.visible = T.lamps;
   sky.set({ ...T.sky, sun: d }); const el = $('timeName'); if (el) el.textContent = T.name;
 }
 applyTime(0);
@@ -773,7 +776,7 @@ function nearProp(x, z) { for (const set of city.sets) { const q = set.p; for (l
 function spawnDummies(n = 6) {
   for (let k = 0; k < n && dummies.length < 40; k++) {
     let pos = null;
-    for (let t = 0; t < 30 && !pos; t++) { const a = Math.random() * 6.28, r = 35 + Math.random() * 70, x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r; if (city.onLand(x, z) && city.solidAt(x, 3, z) === null && city.solidAt(x, 9, z) === null && !nearProp(x, z)) pos = new THREE.Vector3(x, 0, z); }
+    for (let t = 0; t < 30 && !pos; t++) { const a = Math.random() * 6.28, r = 35 + Math.random() * 70, x = P.pos.x + Math.cos(a) * r, z = P.pos.z + Math.sin(a) * r; if ((city.onLand(x, z) || Math.hypot(P.pos.x, P.pos.z) > 1400) && city.solidAt(x, 3, z) === null && city.solidAt(x, 9, z) === null && !nearProp(x, z)) pos = new THREE.Vector3(x, 0, z); }
     if (!pos) continue; const m = makeDummy(); m.position.copy(pos); scene.add(m);
     dummies.push({ m, pos, yaw: Math.random() * 6.28, turn: 0, t: Math.random() * 10, dead: false, v: new THREE.Vector3(), spin: new THREE.Vector3(), rest: 0 });
     fx.burst(pos.clone().setY(4), 14, 30, 'cyan', 1.2); fx.addRing(pos.clone().setY(0.5), 0x66ddff, 10, 0.5);
@@ -790,12 +793,12 @@ function dummyHit(fn, force) { for (const d of dummies) if (!d.dead && fn(d)) ki
 let hitC = new THREE.Vector3();
 {
   const bl = city.blast.bind(city), sb = city.shockBand.bind(city), pl = city.pull.bind(city), fo = city.fold.bind(city), sl = city.slam.bind(city), sn = city.snap.bind(city);
-  city.blast = (c, R, f) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.y + 3 - c.y, d.pos.z - c.z) < R * 1.1 + 4, f); return bl(c, R, f); };
-  city.shockBand = (c, r0, r1, mh, f) => { hitC = c; dummyHit(d => { const q = Math.hypot(d.pos.x - c.x, d.pos.z - c.z); return q >= r0 - 4 && q <= r1 + 4; }, f * 0.6); return sb(c, r0, r1, mh, f); };
-  city.pull = (c, R, dt, st, cr, cb) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R * 0.8, 20); return pl(c, R, dt, st, cr, cb); };
-  city.fold = (c, R) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R, 30); return fo(c, R); };
-  city.slam = (c, R, sp) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R, 30); return sl(c, R, sp); };
-  city.snap = (c, R, fr) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R && Math.random() < fr, 6); return sn(c, R, fr); };
+  city.blast = (c, R, f) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.y + 3 - c.y, d.pos.z - c.z) < R * 1.1 + 4, f); far.blast(c, R); return bl(c, R, f); };
+  city.shockBand = (c, r0, r1, mh, f) => { hitC = c; dummyHit(d => { const q = Math.hypot(d.pos.x - c.x, d.pos.z - c.z); return q >= r0 - 4 && q <= r1 + 4; }, f * 0.6); far.band(c, r0, r1, mh); return sb(c, r0, r1, mh, f); };
+  city.pull = (c, R, dt, st, cr, cb) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R * 0.8, 20); far.disc(c, R * 0.8, Math.min(1, dt * 1.2)); return pl(c, R, dt, st, cr, cb); };
+  city.fold = (c, R) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R, 30); far.disc(c, R, 0.5); return fo(c, R); };
+  city.slam = (c, R, sp) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R, 30); far.disc(c, R, 0.5); return sl(c, R, sp); };
+  city.snap = (c, R, fr) => { hitC = c; dummyHit(d => Math.hypot(d.pos.x - c.x, d.pos.z - c.z) < R && Math.random() < fr, 6); far.disc(c, R, fr); return sn(c, R, fr); };
 }
 function updateDummies(dt) {
   for (let i = dummies.length - 1; i >= 0; i--) {
@@ -803,7 +806,7 @@ function updateDummies(dt) {
     if (!d.dead) {
       d.turn -= dt; if (d.turn <= 0) { d.turn = 1.5 + Math.random() * 3; d.yaw += (Math.random() - .5) * 2.5; }
       const sp = 9, nx = d.pos.x + Math.sin(d.yaw) * sp * dt, nz = d.pos.z + Math.cos(d.yaw) * sp * dt;
-      if (city.onLand(nx, nz) && city.solidAt(nx, 3, nz) === null && city.solidAt(nx, 9, nz) === null) { d.pos.x = nx; d.pos.z = nz; } else { d.yaw += 2.2 + Math.random(); d.turn = 1; }
+      if ((city.onLand(nx, nz) || Math.hypot(nx, nz) > 1400) && city.solidAt(nx, 3, nz) === null && city.solidAt(nx, 9, nz) === null) { d.pos.x = nx; d.pos.z = nz; } else { d.yaw += 2.2 + Math.random(); d.turn = 1; }
       const sw = Math.sin(d.t * 8) * 0.7; u.legL.rotation.x = sw; u.legR.rotation.x = -sw; u.armL.rotation.x = -sw; u.armR.rotation.x = sw;
       d.m.position.copy(d.pos); d.m.rotation.set(0, d.yaw, 0);
       if (Math.hypot(d.pos.x - P.pos.x, d.pos.z - P.pos.z) > 900) { scene.remove(d.m); dummies.splice(i, 1); updateDumHud(); }
@@ -1015,17 +1018,55 @@ function cast(i) {
 let castHold = 0;
 const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion]];
 
+/* ================= skills 7-10 for every hero (generic archetypes, themed per hero) ================= */
+const extraUps = [];
+const SK = makeSkills({ fx, city, sfx, P, look, scene, explode: (...a) => explode(...a), later, vol, gaim: () => aim, gboss: () => boss, aimBoss: () => aimBoss, bossPoint, groundPoint, hand: i => hero.handPos(i), setInv: v => { invuln = Math.max(invuln, v); }, ups: extraUps });
+const TH = [
+  { col: [2.6, 0.8, 3.6], hex: 0xb060ff, pal: 'violet' }, { col: [3.4, 2.4, 0.7], hex: 0xffc850, pal: 'gold' }, { col: [1.6, 2.6, 4.4], hex: 0x88bbff, pal: 'bolt' }, { col: [3.6, 0.5, 1.1], hex: 0xff3060, pal: 'crimson' },
+  { col: [3.4, 1, 3.6], hex: 0xc060ff, pal: 'violet' }, { col: [1.5, 3.4, 4.6], hex: 0x66ddff, pal: 'cyan' }, { col: [1.6, 1.0, 3.2], hex: 0xb0a0ff, pal: 'violet' },
+];
+const X = (h, type, name, th, icon, cd, o) => { const t = TH[h]; HEROES[h].powers.push({ name, th, icon, cd, col: t.col }); CASTS[h].push(SK[type]({ ...t, ...o })); };
+X(0, 'vortex', 'Abyss Maelstrom', 'พายุวังวนแห่งเหวลึก ดูดตึกขึ้นฟ้าแล้วระเบิด', '🌀', 12, { R: 120, dur: 4.2, str: 1.2 });
+X(0, 'dash', 'Shadow Step', 'พุ่งผ่านเงา ทะลุตึกเป็นแนวยาว', '➤', 5, { spd: 760, dur: 0.38, R: 16, F: 62, dmg: 1800 });
+X(0, 'comet', 'Void Comet', 'ดาวหางแห่งความว่างเปล่าตกใส่เป้าหมาย', '☄', 14, { R: 90, F: 145, spd: 380, size: 17 });
+X(0, 'cone', 'Rift Wave', 'คลื่นรอยแยกพุ่งเป็นพัดกว้างตรงหน้า', '◢', 8, { len: 320, half: 0.9, R: 24, F: 88, dmg: 1500 });
+X(1, 'seekers', 'Dimension Blades', 'ใบมีดมิติ 14 เล่มนำวิถีฟันเป้า', '✂', 7, { n: 14, R: 17, F: 62, dmg: 240, spd: 340 });
+X(1, 'dash', 'Astral Step', 'วาร์ปผ่านอวกาศ พุ่งฟันเป็นเส้นแสงทอง', '➤', 5, { spd: 760, dur: 0.38, R: 16, F: 62, dmg: 1800 });
+X(1, 'orbit', 'Cosmic Orrery', 'ดาวเคราะห์จำลอง 6 ดวงโคจรยิงเป้า', '🪐', 13, { n: 6, dur: 9, period: 0.32, R: 11, F: 46, dmg: 90, rad: 16 });
+X(1, 'rain', 'Starfall Rain', 'ฝนดาวตกทองทั่วย่าน', '✦', 9, { n: 28, rad: 200, dur: 2.8, R: 22, F: 76, dmg: 300 });
+X(2, 'line', 'Lightning Road', 'ถนนสายฟ้าผ่ายาวไปข้างหน้า', '⚡', 7, { n: 24, gap: 15, R: 26, F: 90, dmg: 1500 });
+X(2, 'comet', 'Valkyrie Strike', 'หอกฟ้าขนาดยักษ์ปักลงจากสวรรค์', '✧', 14, { R: 85, F: 140, spd: 420, size: 14 });
+X(2, 'orbit', 'Static Orbs', 'ลูกบอลไฟฟ้า 5 ลูกโคจรยิงอัตโนมัติ', '◉', 12, { n: 5, dur: 9, period: 0.3, R: 11, F: 46, dmg: 90, rad: 15 });
+X(2, 'sweep', 'Sky Cleaver', 'ลำสายฟ้ามหึมากวาดข้ามฟ้า', '▮', 16, { chg: 0.9, dur: 2.8, w: 3.4, R: 22, F: 82, dmg: 160 });
+X(3, 'vortex', 'Chaos Cyclone', 'พายุคาออสสีเลือดดูดทุกอย่างเข้าศูนย์กลาง', '🌪', 12, { R: 125, dur: 4.2, str: 1.3 });
+X(3, 'cone', 'Hex Fan', 'พัดคลื่นเวทแดงหลายระลอก', '◣', 8, { len: 300, half: 1.0, R: 22, F: 86, dmg: 1500 });
+X(3, 'comet', 'Blood Moon', 'จันทร์เลือดร่วงใส่เมือง', '●', 14, { R: 88, F: 142, spd: 370, size: 16 });
+X(3, 'rain', 'Crimson Rain', 'ฝนเวทแดงถล่มทั้งย่าน', '☂', 9, { n: 28, rad: 200, dur: 2.8, R: 22, F: 76, dmg: 300 });
+X(4, 'dash', 'Titan Charge', 'พุ่งชนด้วยร่างไททัน ทะลวงทุกอย่าง', '➤', 6, { spd: 700, dur: 0.45, R: 26, F: 80, dmg: 2400 });
+X(4, 'sweep', 'Gem Sweep', 'ลำแสงอัญมณีกวาดกว้าง 6 สีรวม', '▮', 15, { chg: 0.8, dur: 3, w: 3.6, R: 23, F: 84, dmg: 160 });
+X(4, 'line', 'Cosmic Cleave', 'ฟันผ่าพื้นดินเป็นร่องยาว', '╱', 8, { n: 26, gap: 15, R: 28, F: 95, dmg: 1600 });
+X(4, 'nova', 'Infinity Pulse', 'คลื่นพลังอัญมณีกระจายรอบตัวระยะไกล', '◎', 20, { maxR: 340, dur: 1.4, F: 100, dmg: 3500 });
+X(5, 'cone', 'Repulsor Fan', 'คลื่นรีพัลเซอร์กระแทกเป็นพัดหน้ากว้าง', '◢', 7, { len: 310, half: 0.9, R: 23, F: 86, dmg: 1500 });
+X(5, 'dash', 'Jet Dash', 'พุ่งด้วยเจ็ตความเร็วสูง', '➤', 5, { spd: 800, dur: 0.38, R: 16, F: 60, dmg: 1800 });
+X(5, 'chain', 'Arc Storm', 'อาร์กไฟฟ้ากระโดดข้ามอาคาร 20 ครั้ง', '⚡', 10, { hops: 20, rad: 260, R: 12, F: 48, dmg: 900 });
+X(5, 'pillar', 'Ion Pillar', 'เสาไอออนพิฆาตจากวงโคจร', '▮', 18, { R: 62, F: 125, chg: 1.7, dmg: 5000 });
+X(6, 'vortex', 'Night Tide', 'น้ำขึ้นแห่งเงา ดูดเมืองลงเหว', '🌑', 13, { R: 125, dur: 4.4, str: 1.3 });
+X(6, 'rain', 'Umbra Rain', 'ฝนเงามืดร่วงทั่วย่าน', '☂', 9, { n: 28, rad: 200, dur: 2.8, R: 22, F: 76, dmg: 300 });
+X(6, 'comet', 'Black Comet', 'ดาวหางดำชนเมือง', '☄', 14, { R: 92, F: 148, spd: 380, size: 17 });
+X(6, 'pillar', 'Null Pillar', 'เสาความว่างเปล่าพุ่งจากฟ้า', '▮', 18, { R: 64, F: 125, chg: 1.7, dmg: 5000 });
+buildSlots(); select(0);
+
 /* ---------- input ---------- */
 addEventListener('keydown', e => {
   keys[e.code] = true;
-  if (e.code >= 'Digit1' && e.code <= 'Digit6') select(+e.code.slice(5) - 1);
+  if (e.code >= 'Digit1' && e.code <= 'Digit9') select(+e.code.slice(5) - 1); if (e.code === 'Digit0') select(9);
   if (e.code === 'KeyF') { timeScale = timeScale < 1 ? 1 : 0.25; $('slowmo').style.opacity = timeScale < 1 ? 1 : 0; }
   if (e.code === 'KeyR') location.reload();
   if (e.code === 'KeyN') applyTime((timeIdx + 1) % 3);
   if (e.code === 'KeyB') summonBoss();
   if (e.code === 'KeyG' && started) spawnDummies(6);
   if (e.code === 'KeyH' && started) setHero((heroIdx + 1) % HEROES.length);
-  if (e.code === 'KeyQ') select((sel + 5) % 6); if (e.code === 'KeyE') select((sel + 1) % 6);
+  if (e.code === 'KeyQ') select((sel + POWERS.length - 1) % POWERS.length); if (e.code === 'KeyE') select((sel + 1) % POWERS.length);
   if (['Space', 'ControlLeft'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1105,13 +1146,15 @@ function frame() {
     if (keys.KeyW) want.add(fwd); if (keys.KeyS) want.sub(fwd); if (keys.KeyD) want.add(right); if (keys.KeyA) want.sub(right);
     if (want.lengthSq() > 0) want.normalize();
     if (joy.id !== null) { const m = Math.min(1, Math.hypot(joy.x, joy.y)); const d = fwd.clone().multiplyScalar(-joy.y).addScaledVector(right, joy.x); if (d.lengthSq() > 0) want.copy(d.normalize().multiplyScalar(m)); }
-    const spd = keys.ShiftLeft || keys.ShiftRight ? 120 : 42;
+    const sh = keys.ShiftLeft || keys.ShiftRight; warpT = sh ? warpT + raw : 0; warpMul = 1 + Math.pow(Math.min(1, Math.max(0, warpT - 1.5) / 5), 2) * 79; const spd = sh ? 120 * warpMul : 42;
     want.multiplyScalar(spd); if (keys.Space) want.y += 46; if (keys.ControlLeft || keys.KeyC) want.y -= 46;
     P.vel.lerp(want, Math.min(1, raw * 5));
     const np = P.pos.clone();
-    for (const ax of ['x', 'y', 'z']) { const t = P.pos.clone(); t[ax] += P.vel[ax] * raw; if (phase > 0 || (city.solidAt(t.x, t.y + 2, t.z) === null && city.solidAt(t.x, t.y + 6, t.z) === null)) np[ax] = t[ax]; else P.vel[ax] = 0; }
-    np.y = Math.max(3, Math.min(600, np.y)); P.pos.copy(np);
+    for (const ax of ['x', 'y', 'z']) { const t = P.pos.clone(); t[ax] += P.vel[ax] * raw; if (phase > 0 || warpMul > 4 || (city.solidAt(t.x, t.y + 2, t.z) === null && city.solidAt(t.x, t.y + 6, t.z) === null)) np[ax] = t[ax]; else P.vel[ax] = 0; }
+    np.y = Math.max(3, Math.min(warpMul > 4 ? 1500 : 600, np.y)); np.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, np.x)); np.z = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, np.z)); P.pos.copy(np);
   }
+  far.update(P.pos, raw);
+  if (started) { const ce = $('coord'); if (ce) { const dk = Math.hypot(P.pos.x, P.pos.z) / 1000; ce.textContent = `X ${(P.pos.x / 1000).toFixed(2)} km · Z ${(P.pos.z / 1000).toFixed(2)} km · ห่างศูนย์ ${dk.toFixed(1)} km` + (warpMul > 1.5 ? ` · WARP ${Math.round(120 * warpMul)} ม./วิ` : '') + (Math.abs(P.pos.x) > WORLD_HALF - 50 || Math.abs(P.pos.z) > WORLD_HALF - 50 ? ' · ขอบโลก' : ''); } }
   // camera
   const cp = Math.cos(P.pitch);
   look.set(-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp);
@@ -1153,6 +1196,7 @@ function frame() {
   hero.root.updateMatrixWorld(true);
   if (started || window.__demo) {
     updateBeam(dt); updateSparks(dt); updateVolley(dt); updateHammers(dt); updateTempests(dt); updateClaps(dt); updateDash(dt); updateWraths(dt); updateHex(dt); updateSpheres(dt); updateOrbs(dt); updateBreaks(dt); updateGems(dt); updateMoons(dt); updateQuakes(dt); updateGat(dt); updateShots(dt); updateMissiles(dt); updateLances(dt); updateDrones(dt); updateProtons(dt); updateTend(dt); updateEntropy(dt); updatePhase(dt); updateSuns(dt); updateOblivion(dt); updateDummies(dt); updateGates(dt); updateFolds(dt); updateRewinds(dt); updateAegis(dt); updateEclipses(dt); updateMeteors(dt); updateNovas(dt); updateHoles(dt); updateRunes(dt);
+    for (let i = extraUps.length - 1; i >= 0; i--) { if (extraUps[i](dt)) extraUps.splice(i, 1); }
     for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const f = timers.splice(i, 1)[0].fn; f(); } }
   }
   for (const f of city.fountains) if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) < 350) for (let q = 0; q < 5; q++) fx.add.emit(f.x + (Math.random() - .5) * 2, 5.5, f.z + (Math.random() - .5) * 2, (Math.random() - .5) * 5, 10 + Math.random() * 6, (Math.random() - .5) * 5, 1.1, 0.9, 0.3, [0.7, 1.2, 1.6], [0.3, 0.6, 1], 0.7, 0.3, 14);
@@ -1167,8 +1211,8 @@ function frame() {
   $('hpbar').style.width = (hp / maxHp * 100) + '%'; { const vg = $('vign'); vg.style.opacity = Math.max(0, parseFloat(vg.style.opacity || '0') - raw * 1.2); }
   if (boss && boss.alive) { $('bhp').style.width = (boss.hp / boss.maxHp * 100) + '%'; $('bwarn').textContent = boss.warn; }
   miniT -= raw; if (miniT <= 0) { miniT = 0.4; drawMini(); }
-  composer.render();
+  sky.position.copy(camera.position); sky.frustumCulled = false; composer.render();
 }
 frame();
 
-window.__g = { hold(v) { mouseDown = v; }, bosses, spawnDummies, dummies, setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
+window.__g = { far, hold(v) { mouseDown = v; }, bosses, spawnDummies, dummies, setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
