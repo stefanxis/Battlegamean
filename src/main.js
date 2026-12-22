@@ -34,7 +34,7 @@ const hemi = new THREE.HemisphereLight(0x8aa0d8, 0x40302c, 1.0); scene.add(hemi)
 
 const city = new City(scene, undefined, { lite: IS_TOUCH });
 const fx = new FX(scene, camera, renderer);
-const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void'), new Hero(scene, 'fire'), new Hero(scene, 'nature'), new Hero(scene, 'trick')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
+const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void'), new Hero(scene, 'fire'), new Hero(scene, 'nature'), new Hero(scene, 'trick'), new Hero(scene, 'ice'), new Hero(scene, 'neon'), new Hero(scene, 'aqua'), new Hero(scene, 'mag'), new Hero(scene, 'sonic')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -105,6 +105,7 @@ const HEROES = [
   { name: 'PYRRAX', powers: [] },
   { name: 'VERDALUNE', powers: [] },
   { name: 'SYLTHAR', powers: [] },
+  { name: 'GLACYRA', powers: [] }, { name: 'NEONYX', powers: [] }, { name: 'AQUARION', powers: [] }, { name: 'MAGNAR', powers: [] }, { name: 'RESONA', powers: [] },
 ];
 let POWERS = HEROES[0].powers;
 let sel = 0; const cdT = new Array(10).fill(0);
@@ -152,10 +153,9 @@ const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) =>
 const bosses = [];
 function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => { e.style.opacity = 0; }, 2500); }
 function pickBoss() { let best = null, bd = 1e12; for (const b of bosses) { if (!b.alive) continue; const d = b.pos.distanceTo(P.pos) + (b.dead ? 5000 : 0); if (d < bd) { bd = d; best = b; } } boss = best; }
-let bossNext = 0;
-function summonBoss() {
+function summonBoss(kind) {
   if (!started || bosses.filter(b => b.alive).length >= 12) return;
-  const kinds = [[Boss, 'ORBIVORE'], [Emberwyrm, 'EMBERWYRM'], [Stonewarden, 'STONEWARDEN']], k = kinds[bossNext++ % 3];
+  const kinds = [[Boss, 'ORBIVORE'], [Emberwyrm, 'EMBERWYRM'], [Stonewarden, 'STONEWARDEN']], k = kinds[kind | 0];
   const b = new k[0](scene, { ...bossCtx, onDeath: () => toast(k[1] + ' ถูกกำจัด!') }); toast('บอสปรากฏ: ' + k[1]); b.start(P.pos, Math.random() * 6.28); bosses.push(b); pickBoss(); $('bossbar').style.display = 'block'; sfx.boom(6, 1);
 }
 $('endB').onclick = () => location.reload();
@@ -1024,13 +1024,13 @@ function cast(i) {
   CASTS[heroIdx][i]?.();
 }
 let castHold = 0;
-const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion], [null], [null], [null]];
+const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion], [null], [null], [null], [null], [null], [null], [null], [null]];
 
 /* ================= bespoke skills: every one of the 70 skills has its own mechanic + look ================= */
 const extraUps = [];
 const PW = makePowers({ fx, city, sfx, P, look, scene, explode: (...a) => explode(...a), later, vol, gaim: () => aim, gboss: () => boss, aimBoss: () => aimBoss, bossPoint, groundPoint, hand: i => hero.handPos(i), setInv: v => { invuln = Math.max(invuln, v); }, ups: extraUps, setSlow: v => { timeScale = v ? 0.25 : 1; $('slowmo').style.opacity = v ? 1 : 0; }, timeScale: () => timeScale, echoOn: s => { echoT = s; }, heal: n => { hp = Math.min(maxHp, hp + n); }, getHero: () => hero, held: () => mouseDown || keys['Digit' + (sel + 1)] || (sel === 9 && keys['Digit0']), setDist: d => { P.dist = d; } });
 const TH = [
-  { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] }, { col: [4, 1.5, 0.3] }, { col: [1.4, 3.6, 0.9] }, { col: [0.7, 3.6, 1.4] },
+  { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] }, { col: [4, 1.5, 0.3] }, { col: [1.4, 3.6, 0.9] }, { col: [0.7, 3.6, 1.4] }, { col: [2.4, 3.6, 4.6] }, { col: [3.6, 0.8, 3.4] }, { col: [0.6, 2.8, 4.4] }, { col: [3.4, 1.8, 1] }, { col: [3.8, 3.6, 0.7] },
 ];
 // Final 10-skill kits (slot 1 = hold skill). `keep` reuses an existing hero-specific cast, `T` a new bespoke one.
 const KEEP = (h, name) => { const i = HEROES[h].powers.findIndex(p => p.name === name); return { p: HEROES[h].powers[i], c: CASTS[h][i] }; };
@@ -1047,8 +1047,13 @@ const KITS = [
 KITS.push([NEW(7, 'g1', 'Magma Geyser', 'น้ำพุแมกมาปะทุรัวที่จุดเล็ง (กดค้าง)', '♨', 0), NEW(7, 'volcano', 'Volcano Birth', 'ภูเขาไฟงอกจากพื้นพ่นลาวาระเบิด 6 วินาที', '🌋', 16), NEW(7, 'pyro', 'Pyroclastic Surge', 'กลุ่มเถ้าไฟกวาดราบรอบตัวไกลสุด 300 ม.', '☁', 12), NEW(7, 'dome', 'Firestorm Dome', 'โดมไฟครอบพื้นที่ ฝนไฟข้างในแล้วระเบิดยุบ', '◓', 14), NEW(7, 'dragon', 'Fire Dragon', 'มังกรเพลิงบินคดเคี้ยวเผาเมืองตามเส้นทาง', '🐉', 15), NEW(7, 'fists', 'Crater Fists', 'หมัดยักษ์ทุบพื้น 8 ครั้งเป็นแนวยาว', '👊', 11), NEW(7, 'napalm', 'Napalm Pools', 'กระป๋องเนปาล์มตกเป็นแอ่งไฟลุกไหม้ระเบิดซ้ำ', '☄', 12), NEW(7, 'star', 'Magma Star', 'ลำแมกมา 8 แฉกพุ่งออกจากตัวเป็นรูปดาว', '✶', 13), NEW(7, 'golem', 'Lava Golem', 'ยักษ์ลาวาเดินต่อยตึก 8 วินาที', '🗿', 18), NEW(7, 'sun', 'Solar Descent', 'ดวงอาทิตย์จิ๋วลงมาช้าๆ เผาเมืองแล้วระเบิดล้างย่าน', '☀', 26)]);
 KITS.push([NEW(8, 'g2', 'Vine Lash', 'แส้เถาวัลย์ฟาดรัวที่จุดเล็ง (กดค้าง)', '❦', 0), NEW(8, 'roots', 'Colossal Roots', 'รากยักษ์ทะลุพื้นฉีกตึกขึ้นฟ้า', '🌿', 12), NEW(8, 'worldtree', 'World Tree', 'ต้นไม้ยักษ์งอกดันเมือง แล้วแตกเป็นเมล็ดระเบิด', '🌳', 18), NEW(8, 'sink', 'Gaia Sinkhole', 'พื้นยุบเป็นหลุมกลืนตึก', '⭘', 13), NEW(8, 'stampede', 'Mammoth Stampede', 'ฝูงแมมมอธวิญญาณ 3 ตัวบดเมือง', '🐘', 15), NEW(8, 'thorns', 'Thorn Eruption', 'หนามยักษ์พุ่งจากพื้นเป็นแถวแทงตึก', '▲', 10), NEW(8, 'earthwave', 'Earthwave', 'คลื่นแผ่นดินม้วนตัวพุ่งไปข้างหน้า', '〰', 11), NEW(8, 'lens', 'Solar Lens', 'เลนส์ฟ้าโฟกัสแสงเผาเป็นเกลียวยาว', '◎', 14), NEW(8, 'bloom', 'Bloom Nova', 'ดอกไม้ยักษ์บานแล้วกลีบมีดพุ่งฟันรอบทิศ', '✿', 16), NEW(8, 'overgrowth', 'Overgrowth', 'เถาวัลย์ทั่วย่านรัดบีบเมืองพังทั้งแถบ', '🕸', 24)]);
 KITS.push([NEW(9, 'g3', 'Emerald Ribbons', 'ริบบิ้นเวทมรกต 5 เส้นพุ่งจากมือไปทั่วจุดเล็ง (กดค้าง)', '〰', 0), NEW(9, 'blink', 'Blink Barrage', 'วาร์ป 6 จุดรอบเป้าหมายพร้อมยิงระเบิดทุกครั้ง', '✧', 12), NEW(9, 'daggers', 'Phantom Daggers', 'กริชผีเขียว 44 เล่มลอยวนแล้วพุ่งเข้าหาเป้า', '🗡', 11), NEW(9, 'spear', 'Scepter Spear', 'หอกเวทพุ่งไกลทะลวงตึกเป็นแนวยาวแล้วระเบิด', '➳', 10), NEW(9, 'throne', 'Throne of Mischief', 'นั่งบัลลังก์ ริบบิ้นพุ่งออกรอบทิศ (กดค้างเพื่อยืดเวลา)', '♛', 18), NEW(9, 'echo', 'Echo Strike', 'ทุกระเบิดใน 5 วินาทีจะก้องซ้ำใหญ่ขึ้นอีกครั้ง', '↻', 16), NEW(9, 'serpents', 'Serpent Swarm', 'งูเวท 16 ตัวเลื้อยคดเคี้ยวไประเบิดที่ตึก', '🐍', 10), NEW(9, 'shell', 'Shell Game', 'โดม 3 อันสลับที่กัน มีแค่ 1 อันที่ระเบิดจริง', '◔', 13), NEW(9, 'timedoor', 'Time Door', 'ประตูเวลาพ่นห่วงพลัง 16 ห่วงถล่มไปข้างหน้า', '⛩', 14), NEW(9, 'apocalypse', 'False Apocalypse', 'ภาพลวงวันสิ้นโลก แล้วความจริงระเบิดทั้งย่าน', '☄', 28)]);
+KITS.push([NEW(10, 'g4', 'Orbiting Icicles', 'น้ำแข็งแหลมโคจรรอบตัวแล้วพุ่งใส่เป้า (กดค้าง)', '❄', 0), NEW(10, 'glacier', 'Glacier Crash', 'ธารน้ำแข็งก้อนยักษ์ตกแล้วไถลบดเมือง', '▰', 13), NEW(10, 'flash', 'Flash Freeze', 'แช่แข็งพื้นที่แล้วแตกกระจาย', '❅', 12), NEW(10, 'skate', 'Frost Skate', 'ไถลบนน้ำแข็ง ทิ้งหนามเป็นทาง', '⛸', 12), NEW(10, 'hail', 'Hailstorm', 'ลูกเห็บยักษ์ถล่มทั้งย่าน', '☁', 11), NEW(10, 'forest', 'Crystal Forest', 'ป่าคริสตัลงอกแล้วระเบิดต่อเนื่อง', '♦', 12), NEW(10, 'bowling', 'Ice Bowling', 'ลูกน้ำแข็ง 5 ลูกกลิ้งบดเมือง', '⚪', 11), NEW(10, 'prism', 'Prism Burst', 'ปริซึมแยกแสงเป็น 7 สี กวาดเมือง', '◈', 15), NEW(10, 'iceage', 'Ice Age', 'ยุคน้ำแข็งแผ่ 400 ม. (กดค้างเพื่อยืดเวลา)', '☃', 24), NEW(10, 'shard', 'Celestial Shard', 'หอกน้ำแข็งยักษ์จากอวกาศพุ่งปักเมือง', '✺', 26)]);
+KITS.push([NEW(11, 'g5', 'Glitch Stream', 'บล็อกกลิตช์เด้งตามกริดที่จุดเล็ง (กดค้าง)', '▦', 0), NEW(11, 'wipe', 'Pixel Wipe', 'แถบสแกนกวาดข้ามฟ้า ลบทุกอย่างที่ผ่าน', '▮', 10), NEW(11, 'fork', 'Fork Bomb', 'ระเบิดแตกลูกซ้อน 5 ชั้น', '⑂', 12), NEW(11, 'grid', 'Grid Lock', 'ตารางนีออนบนพื้น ทุกจุดตัดระเบิดพร้อมกัน', '▩', 13), NEW(11, 'cubedel', 'Cube Delete', 'กรอบลูกบาศก์บีบเข้าแล้วลบทุกอย่างข้างใน', '▣', 15), NEW(11, 'rubber', 'Rubber Dash', 'พุ่งไปข้างหน้า 330 ม. แล้วดีดกลับ ระเบิดสองทาง', '⇋', 9), NEW(11, 'blockdrop', 'Block Drop', 'บล็อกเตตริส 6 ชิ้นตกจากฟ้า', '▤', 12), NEW(11, 'overflow', 'Buffer Overflow', 'ลูกบาศก์ข้อมูลขยายเป็น 2 เท่าซ้ำๆ', '◫', 14), NEW(11, 'aimbot', 'Aimbot', 'ล็อก 14 เป้าแล้วยิงพร้อมกัน', '⌖', 12), NEW(11, 'crash', 'System Crash', 'จอฟ้าแล้วเมืองพังเป็นแถบกลิตช์', '☒', 26)]);
+KITS.push([NEW(12, 'g6', 'Bubble Stream', 'ฟองน้ำยักษ์ลอยไปแตกที่เป้า (กดค้าง)', '◯', 0), NEW(12, 'tsunami', 'Tsunami', 'คลื่นยักษ์สูง 95 ม. ถาโถมไปข้างหน้า', '🌊', 14), NEW(12, 'whirl', 'Whirlpool', 'น้ำวนดูดตึกแล้วระเบิดยุบ', '🌀', 13), NEW(12, 'flood', 'Flood', 'น้ำท่วมสูงขึ้นทั้งย่านแล้วถอย', '≈', 15), NEW(12, 'whale', 'Whale Breach', 'วาฬยักษ์กระโดดข้ามเมืองแล้วทิ้งตัวทับ', '🐋', 17), NEW(12, 'steam', 'Steam Burst', 'ไอน้ำร้อนระเบิดเป็นโดมขยาย', '♨', 10), NEW(12, 'torpedo', 'Torpedo Run', 'ตอร์ปิโด 10 ลูกวิ่งต่ำตามพื้น', '➤', 10), NEW(12, 'drill', 'Torrent Drill', 'สว่านน้ำเจาะทะลุตึกเป็นแนว', '⟁', 10), NEW(12, 'slice', 'Waterjet Slice', 'ใบมีดน้ำตัดยอดตึกกวาดเป็นพัด', '⌒', 11), NEW(12, 'deluge', 'Deluge', 'ฝนมหาวาตภัยเสาน้ำถล่ม (กดค้างเพื่อยืดเวลา)', '☔', 24)]);
+KITS.push([NEW(13, 'g7', 'Scrap Cannon', 'ดูดเศษซากตึกยิงใส่เป้า (กดค้าง)', '⛓', 0), NEW(13, 'press', 'Crusher Press', 'แผ่นเหล็กยักษ์ 2 ข้างบีบเข้าหากัน', '▐▌', 12), NEW(13, 'rail', 'Railgun', 'ชาร์จขดลวดแล้วยิงลำเหล็กทะลุเมือง', '═', 11), NEW(13, 'carrain', 'Car Rain', 'เหวี่ยงรถทุกคันใกล้ตัวใส่เป้า', '🚗', 12), NEW(13, 'polarity', 'Polarity Flip', 'ดูดเข้าแล้วผลักออกสุดแรง', '⇄', 14), NEW(13, 'anvil', 'Anvil Rain', 'ทั่งเหล็ก 8 อันตกจากฟ้า', '⚒', 11), NEW(13, 'wreck', 'Wrecking Ball', 'ลูกเหล็กโซ่ยักษ์หวดรอบตัว (กดค้างเพื่อยืดเวลา)', '●', 13), NEW(13, 'pylons', 'Tesla Pylons', 'เสาเทสลา 4 ต้นกักไฟฟ้ากลางลาน', '⚡', 14), NEW(13, 'train', 'Bullet Train', 'รถไฟแม่เหล็ก 14 ตู้พุ่งทะลุเมือง', '🚄', 15), NEW(13, 'magnetar', 'Magnetar', 'ดาวแม่เหล็กยกซากตึกขึ้นฟ้าแล้วปล่อยทิ้ง', '✹', 26)]);
+KITS.push([NEW(14, 'g8', 'Bass Cannon', 'วงเสียงเบสพุ่งจากมือไปทะลวงเป้า (กดค้าง)', '◎', 0), NEW(14, 'resonance', 'Resonance Shatter', 'สั่นพ้องตึกจนแตกละเอียด', '≋', 12), NEW(14, 'mach', 'Sonic Boom Dash', 'พุ่งทะลุกำแพงเสียง', '➳', 9), NEW(14, 'speakers', 'Speaker Wall', 'กำแพงลำโพง 9 ตู้ยิงคลื่นพร้อมกัน', '🔊', 14), NEW(14, 'tuning', 'Tuning Fork', 'ส้อมเสียงยักษ์ปักพื้น คลื่นสั่นสะเทือน', 'Ψ', 14), NEW(14, 'bassdrop', 'Bass Drop', 'เบสดรอป 4 จังหวะ ยิ่งแรง', '♬', 13), NEW(14, 'drums', 'Drum Circle', 'กลองยักษ์ 6 ใบรัวจังหวะระเบิด', '🥁', 14), NEW(14, 'glassbreak', 'Glass Break', 'เสียงแหลมทำลายตึกชั้นบนทั้งย่าน', '✧', 11), NEW(14, 'sonar', 'Sonar Ping', 'โซนาร์ติดเป้าตึกแล้วระเบิดทีละหลัง', '◉', 13), NEW(14, 'symphony', 'Symphony of Ruin', 'ซิมโฟนี 4 ท่อน จบด้วยระเบิดมหึมา', '♪', 28)]);
 KITS.forEach((kit, h) => { HEROES[h].powers = kit.map(k => k.p); CASTS[h] = [null, ...kit.slice(1).map(k => k.c)]; });
-HEROES[7].powers[0].hold = true; HEROES[8].powers[0].hold = true; HEROES[9].powers[0].hold = true; HEROES[7].powers[0].icon = '♨'; const HOLDFN = { 7: PW.g1, 8: PW.g2, 9: PW.g3 };
+HEROES[7].powers[0].hold = true; HEROES[8].powers[0].hold = true; HEROES[9].powers[0].hold = true; for (let h = 10; h <= 14; h++) HEROES[h].powers[0].hold = true; HEROES[7].powers[0].icon = '♨'; const HOLDFN = { 7: PW.g1, 8: PW.g2, 9: PW.g3, 10: PW.g4, 11: PW.g5, 12: PW.g6, 13: PW.g7, 14: PW.g8 };
 POWERS = HEROES[heroIdx].powers;
 buildSlots(); select(0);
 
@@ -1059,7 +1064,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF') { timeScale = timeScale < 1 ? 1 : 0.25; $('slowmo').style.opacity = timeScale < 1 ? 1 : 0; }
   if (e.code === 'KeyR') location.reload();
   if (e.code === 'KeyN') applyTime((timeIdx + 1) % 3);
-  if (e.code === 'KeyB') summonBoss();
+  if (e.code === 'KeyB') summonBoss(0); if (e.code === 'KeyV') summonBoss(1); if (e.code === 'KeyC') summonBoss(2);
   if (e.code === 'KeyG' && started) spawnDummies(6);
   if (e.code === 'KeyH' && started) setHero((heroIdx + 1) % HEROES.length);
   if (e.code === 'KeyQ') select((sel + POWERS.length - 1) % POWERS.length); if (e.code === 'KeyE') select((sel + 1) % POWERS.length);
@@ -1110,7 +1115,7 @@ const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, lk = { id: null, x: 0, y: 0 
   hold('bUp', () => { keys.Space = true; }, () => { keys.Space = false; });
   hold('bDown', () => { keys.KeyC = true; }, () => { keys.KeyC = false; });
   hold('bHero', () => { if (started) setHero((heroIdx + 1) % HEROES.length); }, () => {});
-  hold('bBoss', () => summonBoss(), () => {});
+  hold('bBoss', () => summonBoss(0), () => {}); hold('bBoss2', () => summonBoss(1), () => {}); hold('bBoss3', () => summonBoss(2), () => {});
   hold('bDum', () => { if (started) spawnDummies(6); }, () => {});
   hold('bTime', () => applyTime((timeIdx + 1) % 3), () => {});
   let slow = false; hold('bSlow', () => { slow = !slow; timeScale = slow ? 0.25 : 1; $('slowmo').style.opacity = slow ? 1 : 0; }, () => {});
