@@ -2,7 +2,8 @@ import * as THREE from 'three';
 
 /* Bespoke skills. Every function here has its own mechanic + visual signature; none is reused by another hero. */
 export function makePowers(C) {
-  const { fx, city, sfx, P, look, scene, explode, later, vol, gaim, gboss, aimBoss, bossPoint, groundPoint, hand, setInv, ups, setSlow, heal, getHero, setDist } = C;
+  const { fx, city, sfx, P, look, scene, explode, later, vol, gaim, gboss, aimBoss, bossPoint, groundPoint, hand, setInv, ups, setSlow, heal, getHero, setDist, held } = C;
+  const done = (t, base) => t >= base && (!held() || t >= base * 3); // hold the button to keep a sustained skill going (up to 3x)
   const V = (x, y, z) => new THREE.Vector3(x, y, z), E = f => ups.push(f), R6 = () => Math.random() * 6.283;
   const bossAt = (p, r, d) => { const b = gboss(); if (b && b.alive && b.contains(p, r)) b.damage(d, p); };
   const flat = () => { const d = V(look.x, 0, look.z); if (d.lengthSq() < 1e-4) d.set(0, 0, -1); return d.normalize(); };
@@ -13,6 +14,7 @@ export function makePowers(C) {
   const rm = (...m) => m.forEach(x => scene.remove(x));
   const sm = (p, n, size, g = 0.04, tint = [1, 1, 1]) => { for (let k = 0; k < n; k++) fx.smoke.emit(p.x + (Math.random() - .5) * 8, p.y + (Math.random() - .5) * 8, p.z + (Math.random() - .5) * 8, (Math.random() - .5) * 12, 3 + Math.random() * 8, (Math.random() - .5) * 12, 2, size * .4, size, [g * tint[0], g * tint[1], g * tint[2]], [0, 0, 0], 0.8, 0.5, 0); };
   const spk = (p, n, col, sp = 20, life = 0.5, s = 3) => { for (let k = 0; k < n; k++) fx.add.emit(p.x, p.y, p.z, (Math.random() - .5) * sp, (Math.random() - .5) * sp, (Math.random() - .5) * sp, life, s, 0.2, col, [col[0] * .2, col[1] * .2, col[2] * .2], 0.9, 1, 0); };
+  const wp = (m, o) => { for (const k in o) { if (k === 'position') m.position.copy(o[k]); else m[k] = o[k]; } return m; };
   const T = {};
 
   /* ---------------- HOLLOW KING (armored sorcerer-scientist tyrant) ---------------- */
@@ -76,7 +78,7 @@ export function makePowers(C) {
   // Astral self leaves the body and detonates at the target
   T.astral = () => {
     const start = P.pos.clone().add(V(0, 3, 0)), tgt = gaim().clone().add(V(0, 8, 0)), dir = tgt.clone().sub(start), len = dir.length(); dir.normalize();
-    const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 3, 4, 10), bas([2.4, 2, 0.8], 0.5)), Object.assign(new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), bas([3, 2.6, 1.2], 0.55)), { position: V(0, 3.2, 0) })); g.scale.setScalar(2.4); g.position.copy(start); scene.add(g); let d = 0; sfx.whoosh(1); sfx.charge(0.6, 0.8);
+    const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CapsuleGeometry(1.1, 3, 4, 10), bas([2.4, 2, 0.8], 0.5)), wp(new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), bas([3, 2.6, 1.2], 0.55)), { position: V(0, 3.2, 0) })); g.scale.setScalar(2.4); g.position.copy(start); scene.add(g); let d = 0; sfx.whoosh(1); sfx.charge(0.6, 0.8);
     E(dt => { d += 330 * dt; g.position.copy(start).addScaledVector(dir, d); g.rotation.y = Math.atan2(dir.x, dir.z); for (let k = 0; k < 6; k++) fx.add.emit(g.position.x + (Math.random() - .5) * 4, g.position.y + Math.random() * 6, g.position.z + (Math.random() - .5) * 4, 0, 6, 0, 0.7, 4, 0.3, [3, 2.2, 0.8], [0.4, 0.2, 0.1], 0.7, 0.5, 0);
       if (d >= len) { rm(g); for (let n = 0; n < 3; n++) later(n * 0.18, () => { explode(tgt.clone(), 26 + n * 14, 90 + n * 15, 'gold', n === 2); fx.addRing(V(tgt.x, tgt.y, tgt.z), 0xffd070, 100 + n * 40, 0.6); }); bossAt(tgt, 40, 2200); return true; } });
   };
@@ -84,7 +86,7 @@ export function makePowers(C) {
   T.cloak = () => {
     const bl = []; for (let n = 0; n < 6; n++) { const m = new THREE.Mesh(new THREE.TorusGeometry(4, 0.6, 6, 14, 2.4), bas([3.4, 2.2, 0.6])); scene.add(m); bl.push({ m, a: n / 6 * 6.283 }); } let t = 0; sfx.whoosh(1);
     E(dt => { t += dt; for (const b of bl) { b.a += dt * 6; b.m.position.set(P.pos.x + Math.cos(b.a) * 22, P.pos.y + Math.sin(t * 3 + b.a) * 5, P.pos.z + Math.sin(b.a) * 22); b.m.rotation.set(Math.PI / 2, b.a, t * 8); if (Math.random() < 0.5) city.blast(b.m.position, 9, 55); if (Math.random() < 0.2) fx.explosion(b.m.position.clone(), 4, 'gold', { noRing: true }); if (Math.random() < .2) bossAt(b.m.position, 6, 80); }
-      if (t >= 7) { rm(...bl.map(b => b.m)); return true; } });
+      if (done(t, 7)) { rm(...bl.map(b => b.m)); return true; } });
   };
   // Sustained gale
   T.gale = () => {
@@ -92,7 +94,7 @@ export function makePowers(C) {
     E(dt => { t += dt; tk -= dt; const o = P.pos;
       for (let k = 0; k < 40; k++) { const s = 20 + Math.random() * 200, l = (Math.random() - .5) * s * 0.9, side = V(-dir.z, 0, dir.x); fx.add.emit(o.x + dir.x * s + side.x * l, o.y + (Math.random() - .3) * 30, o.z + dir.z * s + side.z * l, dir.x * 220, 10, dir.z * 220, 0.5, 1.8, 0.2, [2.6, 2.8, 3], [0.6, 0.7, 0.8], 0.6, 0.3, 0); }
       if (tk <= 0) { tk = 0.07; const s = 40 + Math.random() * 230, l = (Math.random() - .5) * s * 0.8, side = V(-dir.z, 0, dir.x), pt = V(o.x + dir.x * s + side.x * l, 12, o.z + dir.z * s + side.z * l); city.blast(pt, 24, 48); bossAt(pt, 20, 60); }
-      fx.doShake(0.5); if (t >= 2.6) return true; });
+      fx.doShake(0.5); if (done(t, 2.6)) return true; });
   };
 
   /* ---------------- TORVYN (thunder god) ---------------- */
@@ -114,19 +116,19 @@ export function makePowers(C) {
     E(dt => { t += dt; pos.addScaledVector(dir, 55 * dt); const g = groundPoint(pos.x, pos.z); segs.forEach((m, i) => { m.position.set(pos.x + Math.sin(t * 3 + i * 0.7) * 4, g.y + 8 + i * 15, pos.z + Math.cos(t * 3 + i * 0.7) * 4); m.rotation.y += dt * (8 - i); });
       for (let k = 0; k < 12; k++) { const a = R6(), y = Math.random() * 100; fx.add.emit(pos.x + Math.cos(a) * (8 + y * 0.35), g.y + y, pos.z + Math.sin(a) * (8 + y * 0.35), -Math.sin(a) * 70, 18, Math.cos(a) * 70, 0.6, 3, 0.3, [1.8, 2, 2.3], [0.5, 0.5, 0.6], 0.6, 0.3, 0); }
       tk -= dt; if (tk <= 0) { tk = 0.1; city.pull(V(pos.x, g.y + 10, pos.z), 80, 0.1, 1.6, 8); city.blast(V(pos.x, g.y + 14, pos.z), 28, 62); bossAt(pos, 30, 160); }
-      fx.doShake(0.4); if (t > 6.5) { rm(...segs); return true; } });
+      fx.doShake(0.4); if (done(t, 6.5)) { rm(...segs); return true; } });
   };
   // Lightning-powered flight
   T.flight = () => {
     let t = 0, tk = 0; setInv(6.2); sfx.zap(1); sfx.whoosh(1);
     E(dt => { t += dt; tk -= dt; const dir = look.clone().normalize(); const prev = P.pos.clone(); P.pos.addScaledVector(dir, 290 * dt); P.pos.y = Math.max(4, P.pos.y); P.vel.copy(dir).multiplyScalar(90);
       fx.addBolt(prev, P.pos.clone().addScaledVector(dir, -30), [1.6, 2.6, 4.4], 0.25, 0, 0.3, 1.2); spk(P.pos, 4, [1.6, 2.6, 4.4], 40, 0.4, 3);
-      if (tk <= 0) { tk = 0.06; const at = P.pos.clone().add(V(0, -8, 0)); city.blast(at, 22, 62); fx.explosion(at, 6, 'bolt', { noRing: true }); bossAt(P.pos, 20, 140); } fx.doShake(0.5); if (t >= 6) return true; });
+      if (tk <= 0) { tk = 0.06; const at = P.pos.clone().add(V(0, -8, 0)); city.blast(at, 22, 62); fx.explosion(at, 6, 'bolt', { noRing: true }); bossAt(P.pos, 20, 140); } fx.doShake(0.5); if (done(t, 6)) return true; });
   };
   // Standing static field
   T.field = () => {
     const c = P.pos.clone(), r = 85, ring = new THREE.Mesh(new THREE.RingGeometry(r - 2, r, 64).rotateX(-Math.PI / 2), bas([1.6, 2.6, 4.4], 0.8)), disc = new THREE.Mesh(new THREE.CircleGeometry(r, 48).rotateX(-Math.PI / 2), bas([0.3, 0.6, 1.2], 0.25)); ring.position.set(c.x, 1.2, c.z); disc.position.set(c.x, 1, c.z); scene.add(ring, disc); let t = 0, tk = 0; sfx.rumble(8, 0.6);
-    E(dt => { t += dt; tk -= dt; disc.material.opacity = 0.2 + Math.sin(t * 20) * 0.08; if (tk <= 0) { tk = 0.07; for (let n = 0; n < 2; n++) { const a = R6(), rr = Math.random() * r, a2 = R6(), r2 = Math.random() * r, p1 = V(c.x + Math.cos(a) * rr, 2, c.z + Math.sin(a) * rr), p2 = V(c.x + Math.cos(a2) * r2, 22 + Math.random() * 20, c.z + Math.sin(a2) * r2); fx.addBolt(p1, p2, [1.6, 2.6, 4.4], 0.14, 0, 0.2, 1.1); city.blast(p1, 11, 44); explode(p1.clone(), 5, 20, 'bolt', false); } bossAt(c, r, 90); } if (t >= 8) { rm(ring, disc); return true; } });
+    E(dt => { t += dt; tk -= dt; disc.material.opacity = 0.2 + Math.sin(t * 20) * 0.08; if (tk <= 0) { tk = 0.07; for (let n = 0; n < 2; n++) { const a = R6(), rr = Math.random() * r, a2 = R6(), r2 = Math.random() * r, p1 = V(c.x + Math.cos(a) * rr, 2, c.z + Math.sin(a) * rr), p2 = V(c.x + Math.cos(a2) * r2, 22 + Math.random() * 20, c.z + Math.sin(a2) * r2); fx.addBolt(p1, p2, [1.6, 2.6, 4.4], 0.14, 0, 0.2, 1.1); city.blast(p1, 11, 44); explode(p1.clone(), 5, 20, 'bolt', false); } bossAt(c, r, 90); } if (done(t, 8)) { rm(ring, disc); return true; } });
   };
   // Advancing wall of lightning
   T.curtain = () => {
@@ -134,7 +136,7 @@ export function makePowers(C) {
     E(dt => { t += dt; pos.addScaledVector(dir, 115 * dt); wall.position.set(pos.x, 120 + Math.max(0, P.pos.y - 100) * 0, pos.z); wall.material.opacity = 0.35 + Math.sin(t * 40) * 0.08; tk -= dt;
       for (let n = 0; n < 4; n++) { const l = (Math.random() - .5) * 500, p = V(pos.x + side.x * l, 0, pos.z + side.z * l); fx.addBolt(V(p.x, 220, p.z), V(p.x, 2, p.z), [1.8, 3, 4.6], 0.1, 0, 0.12, 1); }
       if (tk <= 0) { tk = 0.06; for (let k = -5; k <= 5; k++) { const p = V(pos.x + side.x * k * 46, 14, pos.z + side.z * k * 46); city.blast(p, 30, 75); if (Math.random() < 0.15) fx.explosion(V(p.x, 8, p.z), 8, 'bolt', { noRing: true }); } const b = gboss(); if (b && b.alive && !hit && Math.abs((b.pos.x - pos.x) * dir.x + (b.pos.z - pos.z) * dir.z) < b.R) { hit = true; b.damage(3200, b.pos); } }
-      fx.doShake(0.6); if (t > 4) { rm(wall); return true; } });
+      fx.doShake(0.6); if (done(t, 4)) { rm(wall); return true; } });
   };
 
   /* ---------------- VESHA (chaos witch) ---------------- */
@@ -162,7 +164,7 @@ export function makePowers(C) {
   T.mist = () => {
     const dir = flat(), pos = gaim().clone(); let t = 0, tk = 0; sfx.rumble(7, 0.6);
     E(dt => { t += dt; tk -= dt; pos.addScaledVector(dir, 34 * dt); const R = 50 + t * 5; for (let k = 0; k < 16; k++) { const a = R6(), r = Math.sqrt(Math.random()) * R; fx.smoke.emit(pos.x + Math.cos(a) * r, pos.y + 6 + Math.random() * 40, pos.z + Math.sin(a) * r, dir.x * 10, 5, dir.z * 10, 2.4, 22, 48, [0.45, 0.04, 0.1], [0.1, 0, 0.03], 0.55, 0.3, 0); }
-      if (tk <= 0) { tk = 0.1; const a = R6(), r = Math.sqrt(Math.random()) * R, pt = groundPoint(pos.x + Math.cos(a) * r, pos.z + Math.sin(a) * r); city.blast(V(pt.x, pt.y + 8, pt.z), 13, 42); if (Math.random() < 0.3) fx.explosion(pt, 5, 'crimson', { noRing: true }); bossAt(pos, R, 90); } if (t > 7) return true; });
+      if (tk <= 0) { tk = 0.1; const a = R6(), r = Math.sqrt(Math.random()) * R, pt = groundPoint(pos.x + Math.cos(a) * r, pos.z + Math.sin(a) * r); city.blast(V(pt.x, pt.y + 8, pt.z), 13, 42); if (Math.random() < 0.3) fx.explosion(pt, 5, 'crimson', { noRing: true }); bossAt(pos, R, 90); } if (done(t, 7)) return true; });
   };
   // Mirror-shard burst
   T.shatter = () => {
@@ -173,7 +175,7 @@ export function makePowers(C) {
   // Phoenix dive
   T.phoenix = () => {
     const start = P.pos.clone().add(V(0, 6, 0)), tgt = gaim().clone(), dir = tgt.clone().sub(start), len = dir.length(); dir.normalize(); const g = new THREE.Group(), wing = new THREE.PlaneGeometry(14, 6), m1 = bas([4, 1.4, 0.3], 0.8);
-    const wl = new THREE.Mesh(wing, m1), wr = new THREE.Mesh(wing, m1); wl.position.x = -8; wr.position.x = 8; g.add(wl, wr, new THREE.Mesh(new THREE.ConeGeometry(2, 9, 8).rotateX(Math.PI / 2), bas([4, 2, 0.5])), Object.assign(new THREE.Mesh(new THREE.ConeGeometry(1.5, 12, 6).rotateX(-Math.PI / 2), bas([3, 0.5, 0.2], 0.7)), { position: V(0, 0, -9) })); g.scale.setScalar(1.8); scene.add(g); let d = 0, t = 0; sfx.whoosh(1);
+    const wl = new THREE.Mesh(wing, m1), wr = new THREE.Mesh(wing, m1); wl.position.x = -8; wr.position.x = 8; g.add(wl, wr, new THREE.Mesh(new THREE.ConeGeometry(2, 9, 8).rotateX(Math.PI / 2), bas([4, 2, 0.5])), wp(new THREE.Mesh(new THREE.ConeGeometry(1.5, 12, 6).rotateX(-Math.PI / 2), bas([3, 0.5, 0.2], 0.7)), { position: V(0, 0, -9) })); g.scale.setScalar(1.8); scene.add(g); let d = 0, t = 0; sfx.whoosh(1);
     E(dt => { t += dt; d += 300 * dt; const p = start.clone().addScaledVector(dir, d); p.y += Math.sin(d * 0.03) * 14; g.position.copy(p); g.rotation.y = Math.atan2(dir.x, dir.z); wl.rotation.z = Math.sin(t * 18) * 0.7; wr.rotation.z = -Math.sin(t * 18) * 0.7; for (let k = 0; k < 8; k++) fx.add.emit(p.x + (Math.random() - .5) * 10, p.y + (Math.random() - .5) * 6, p.z + (Math.random() - .5) * 10, 0, -6, 0, 0.8, 4, 0.3, [4, 1.5, 0.3], [0.5, 0.1, 0], 0.8, 0.3, 0);
       if (d >= len) { rm(g); explode(tgt.clone(), 80, 140, 'crimson', true); fx.addRing(V(tgt.x, 2, tgt.z), 0xff6030, 220, 1.1); for (let n = 0; n < 8; n++) { const a = n / 8 * 6.283; later(0.1 + n * 0.04, () => { const q = groundPoint(tgt.x + Math.cos(a) * 60, tgt.z + Math.sin(a) * 60); explode(q, 14, 60, 'fire', false); fx.addFire(V(q.x, q.y, q.z), 10); }); } fx.flash(0.8, '#ffd0a0'); fx.doShake(3); sfx.boom(5, 1); bossAt(tgt, 80, 3400); return true; } });
   };
@@ -185,7 +187,7 @@ export function makePowers(C) {
   };
   // Stationary conjured sentinels (hex eyes)
   T.sentinels = () => {
-    const c = gaim().clone(), eyes = []; for (let n = 0; n < 4; n++) { const g = new THREE.Group(), a = n / 4 * 6.283; g.add(new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 12), bas([3.4, 0.4, 0.9], 0.9, false)), Object.assign(new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 8), bas([0.1, 0, 0.05], 1, false)), { position: V(0, 0, 2.6) }), Object.assign(new THREE.Mesh(new THREE.TorusGeometry(5, 0.3, 6, 24), bas([3.6, 0.8, 1.2])), {})); g.position.set(c.x + Math.cos(a) * 60, c.y + 38, c.z + Math.sin(a) * 60); scene.add(g); eyes.push({ g, tick: n * 0.12 }); fx.burst(g.position, 14, 50, 'crimson', 1.5); } let t = 0; sfx.charge(0.8, 1);
+    const c = gaim().clone(), eyes = []; for (let n = 0; n < 4; n++) { const g = new THREE.Group(), a = n / 4 * 6.283; g.add(new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 12), bas([3.4, 0.4, 0.9], 0.9, false)), wp(new THREE.Mesh(new THREE.SphereGeometry(1.5, 10, 8), bas([0.1, 0, 0.05], 1, false)), { position: V(0, 0, 2.6) }), wp(new THREE.Mesh(new THREE.TorusGeometry(5, 0.3, 6, 24), bas([3.6, 0.8, 1.2])), {})); g.position.set(c.x + Math.cos(a) * 60, c.y + 38, c.z + Math.sin(a) * 60); scene.add(g); eyes.push({ g, tick: n * 0.12 }); fx.burst(g.position, 14, 50, 'crimson', 1.5); } let t = 0; sfx.charge(0.8, 1);
     E(dt => { t += dt; for (const e of eyes) { e.g.position.y += Math.sin(t * 3) * 0.05; e.g.children[2].rotation.x += dt * 2; e.tick -= dt; if (e.tick <= 0 && t < 8) { e.tick = 0.45; const pt = (aimBoss() && gboss() && gboss().alive) ? bossPoint() : groundPoint(c.x + (Math.random() - .5) * 150, c.z + (Math.random() - .5) * 150); fx.addBolt(e.g.position.clone(), pt, [3.6, 0.5, 1.1], 0.18, 0, 0.08, 2); explode(pt.clone(), 14, 56, 'crimson', false); bossAt(pt, 12, 180); } }
       if (t >= 8.4) { for (const e of eyes) { rm(e.g); explode(e.g.position.clone(), 20, 70, 'crimson', false); } return true; } });
   };
@@ -212,7 +214,7 @@ export function makePowers(C) {
   // Chitauri-style attack swarm
   T.swarm = () => {
     const tg = gaim().clone(), dir = flat(), ships = []; sfx.whoosh(1);
-    for (let n = 0; n < 34; n++) later(n * 0.05, () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 5), std(0x254a52, 0x40e0d0, 0.8)), Object.assign(new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.3, 1.6), std(0x1a3238, 0x40e0d0, 0.6)), { position: V(0, 0, 1) })); g.scale.setScalar(1.7); g.position.copy(P.pos).add(V((Math.random() - .5) * 20, 4 + Math.random() * 14, (Math.random() - .5) * 20)); scene.add(g); ships.push({ g, tgt: groundPoint(tg.x + (Math.random() - .5) * 190, tg.z + (Math.random() - .5) * 190), v: dir.clone().multiplyScalar(90).add(V(0, 40, 0)), t: 0 }); });
+    for (let n = 0; n < 34; n++) later(n * 0.05, () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 5), std(0x254a52, 0x40e0d0, 0.8)), wp(new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.3, 1.6), std(0x1a3238, 0x40e0d0, 0.6)), { position: V(0, 0, 1) })); g.scale.setScalar(1.7); g.position.copy(P.pos).add(V((Math.random() - .5) * 20, 4 + Math.random() * 14, (Math.random() - .5) * 20)); scene.add(g); ships.push({ g, tgt: groundPoint(tg.x + (Math.random() - .5) * 190, tg.z + (Math.random() - .5) * 190), v: dir.clone().multiplyScalar(90).add(V(0, 40, 0)), t: 0 }); });
     let age = 0; E(dt => { age += dt; for (let i = ships.length - 1; i >= 0; i--) { const s = ships[i]; s.t += dt; const want = s.tgt.clone().add(V(0, 6, 0)).sub(s.g.position).normalize().multiplyScalar(250); s.v.lerp(want, Math.min(1, dt * 1.6)); s.g.position.addScaledVector(s.v, dt); s.g.lookAt(s.g.position.clone().add(s.v)); fx.add.emit(s.g.position.x, s.g.position.y, s.g.position.z, 0, 0, 0, 0.3, 2.4, 0.3, [1, 3.2, 3], [0.1, 0.4, 0.4], 0.9, 0, 0); if (s.g.position.distanceTo(s.tgt) < 10 || s.t > 5) { explode(s.tgt.clone(), 13, 58, 'cyan', false); bossAt(s.tgt, 12, 150); rm(s.g); ships.splice(i, 1); } } return age > 1.8 && ships.length === 0; });
   };
   // Six gems converge
@@ -223,14 +225,14 @@ export function makePowers(C) {
   };
   // Thrown spears that stick then detonate
   T.spears = () => {
-    const c = gaim().clone(), list = []; for (let n = 0; n < 6; n++) { const a = n / 6 * 6.283, r = 25 + Math.random() * 55, pt = groundPoint(c.x + Math.cos(a) * r, c.z + Math.sin(a) * r), g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 26, 8), std(0x3a2a5a, 0xa040ff, 0.6)), Object.assign(new THREE.Mesh(new THREE.ConeGeometry(1.6, 7, 8), std(0xc9a23a, 0xffc040, 0.8)), { position: V(0, -16, 0) })); g.rotation.z = 0.35; g.position.set(pt.x + 90, pt.y + 400, pt.z); scene.add(g); list.push({ g, pt, st: 0, landed: false, t: 0, n }); } sfx.whoosh(1);
+    const c = gaim().clone(), list = []; for (let n = 0; n < 6; n++) { const a = n / 6 * 6.283, r = 25 + Math.random() * 55, pt = groundPoint(c.x + Math.cos(a) * r, c.z + Math.sin(a) * r), g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 26, 8), std(0x3a2a5a, 0xa040ff, 0.6)), wp(new THREE.Mesh(new THREE.ConeGeometry(1.6, 7, 8), std(0xc9a23a, 0xffc040, 0.8)), { position: V(0, -16, 0) })); g.rotation.z = 0.35; g.position.set(pt.x + 90, pt.y + 400, pt.z); scene.add(g); list.push({ g, pt, st: 0, landed: false, t: 0, n }); } sfx.whoosh(1);
     E(dt => { let done = 0; for (const s of list) { if (s.dead) { done++; continue; } s.t += dt; if (!s.landed) { s.g.position.y -= 520 * dt; s.g.position.x -= 120 * dt; if (s.g.position.y <= s.pt.y + 10) { s.landed = true; s.g.position.set(s.pt.x, s.pt.y + 10, s.pt.z); fx.dust(s.pt.x, s.pt.y + 3, s.pt.z, 6, 14); fx.doShake(0.6); s.t = 0; } } else { s.g.children[1].material.emissiveIntensity = 0.8 + Math.sin(s.t * 20) * 0.6; if (s.t > 1.2 + s.n * 0.15) { s.dead = true; rm(s.g); explode(s.pt.clone(), 32, 98, 'violet', false); fx.addRing(V(s.pt.x, s.pt.y + 2, s.pt.z), 0xc060ff, 80, 0.6); bossAt(s.pt, 30, 800); } } } return done === list.length; });
   };
   // Molten reality field
   T.lava = () => {
     const c = gaim().clone(), r = 90, disc = new THREE.Mesh(new THREE.CircleGeometry(r, 48).rotateX(-Math.PI / 2), bas([3, 0.7, 0.1], 0.75)); disc.position.set(c.x, Math.max(c.y, 0) + 0.8, c.z); scene.add(disc); city.blast(c, r, 55); fx.addRing(V(c.x, 2, c.z), 0xff6020, r + 20, 0.8); sfx.rumble(8, 1); let t = 0, tk = 0;
     E(dt => { t += dt; tk -= dt; disc.material.opacity = 0.55 + Math.sin(t * 5) * 0.2; sm(V(c.x + (Math.random() - .5) * r, 8, c.z + (Math.random() - .5) * r), 2, 24, 0.05, [1, 0.8, 0.7]);
-      if (tk <= 0) { tk = 0.22; const a = R6(), q = Math.sqrt(Math.random()) * r, p = groundPoint(c.x + Math.cos(a) * q, c.z + Math.sin(a) * q); explode(p.clone(), 13, 58, 'fire', false); fx.addFire(V(p.x, p.y, p.z), 10); fx.add.emit(p.x, p.y, p.z, 0, 90, 0, 1, 5, 0.5, [4, 1.4, 0.3], [0.5, 0.1, 0], 0.9, 0.2, -60); bossAt(c, r, 120); } if (t > 8) { rm(disc); return true; } });
+      if (tk <= 0) { tk = 0.22; const a = R6(), q = Math.sqrt(Math.random()) * r, p = groundPoint(c.x + Math.cos(a) * q, c.z + Math.sin(a) * q); explode(p.clone(), 13, 58, 'fire', false); fx.addFire(V(p.x, p.y, p.z), 10); fx.add.emit(p.x, p.y, p.z, 0, 90, 0, 1, 5, 0.5, [4, 1.4, 0.3], [0.5, 0.1, 0], 0.9, 0.2, -60); bossAt(c, r, 120); } if (done(t, 8)) { rm(disc); return true; } });
   };
   // Time stasis: freeze falling debris, release outward
   T.stasis = () => {
@@ -263,7 +265,7 @@ export function makePowers(C) {
   T.flame = () => {
     let t = 0, tk = 0; sfx.rumble(2.8, 1);
     E(dt => { t += dt; tk -= dt; const o = hand(2), d = look.clone().normalize(); for (let k = 0; k < 40; k++) { const sp = 160 + Math.random() * 90; fx.add.emit(o.x, o.y, o.z, d.x * sp + (Math.random() - .5) * 36, d.y * sp + (Math.random() - .5) * 36, d.z * sp + (Math.random() - .5) * 36, 0.6, 3, 9, [4, 1.8, 0.4], [0.6, 0.1, 0], 0.8, 0.8, -8); } sm(o.clone().addScaledVector(d, 90), 2, 24, 0.05);
-      if (tk <= 0) { tk = 0.06; const p = o.clone().addScaledVector(d, 60 + Math.random() * 100); if (p.y < 4) p.y = 4; city.blast(p, 22, 44); if (Math.random() < 0.25) fx.addFire(V(p.x, Math.max(0, p.y - 3), p.z), 9); bossAt(p, 20, 90); } fx.doShake(0.3); if (t >= 2.8) return true; });
+      if (tk <= 0) { tk = 0.06; const p = o.clone().addScaledVector(d, 60 + Math.random() * 100); if (p.y < 4) p.y = 4; city.blast(p, 22, 44); if (Math.random() < 0.25) fx.addFire(V(p.x, Math.max(0, p.y - 3), p.z), 9); bossAt(p, 20, 90); } fx.doShake(0.3); if (done(t, 2.8)) return true; });
   };
   // Tactical nuke with mushroom cloud
   T.nuke = () => {
@@ -288,14 +290,23 @@ export function makePowers(C) {
   };
   // Shadow hounds
   T.hounds = () => {
-    const dir = flat(), hs = [], mat = std(0x050507, 0x8060ff, 0.6); for (let n = 0; n < 5; n++) { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(2, 2, 5), mat), Object.assign(new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 2.2), mat), { position: V(0, 0.6, 3.4) }), Object.assign(new THREE.Mesh(new THREE.ConeGeometry(0.5, 3, 5).rotateX(-Math.PI / 2), mat), { position: V(0, 0.8, -3.6) }), Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.2, 0.2), bas([3, 3, 4.6])), { position: V(0, 1.1, 4.4) })); g.scale.setScalar(2.2); const side = V(-dir.z, 0, dir.x); g.position.copy(P.pos).addScaledVector(dir, 14).addScaledVector(side, (n - 2) * 12); g.position.y = Math.max(2.5, g.position.y - 3); g.rotation.y = Math.atan2(dir.x, dir.z); scene.add(g); hs.push({ g, d: 0, bite: 0, off: (Math.random() - .5) * 0.6 }); } let t = 0; sfx.whoosh(1); sfx.rumble(2, 0.8);
+    const dir = flat(), hs = [], mat = std(0x050507, 0x8060ff, 0.6); for (let n = 0; n < 5; n++) { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(2, 2, 5), mat), wp(new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 2.2), mat), { position: V(0, 0.6, 3.4) }), wp(new THREE.Mesh(new THREE.ConeGeometry(0.5, 3, 5).rotateX(-Math.PI / 2), mat), { position: V(0, 0.8, -3.6) }), wp(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.2, 0.2), bas([3, 3, 4.6])), { position: V(0, 1.1, 4.4) })); g.scale.setScalar(2.2); const side = V(-dir.z, 0, dir.x); g.position.copy(P.pos).addScaledVector(dir, 14).addScaledVector(side, (n - 2) * 12); g.position.y = Math.max(2.5, g.position.y - 3); g.rotation.y = Math.atan2(dir.x, dir.z); scene.add(g); hs.push({ g, d: 0, bite: 0, off: (Math.random() - .5) * 0.6 }); } let t = 0; sfx.whoosh(1); sfx.rumble(2, 0.8);
     E(dt => { t += dt; for (const h of hs) { const step = 115 * dt; h.g.position.addScaledVector(dir, step); h.g.position.x += Math.sin(t * 5 + h.off * 9) * 0.6; h.d += step; h.g.position.y = 2.6 + Math.abs(Math.sin(t * 12 + h.off * 5)) * 1.6; sm(h.g.position, 2, 18, 0.02); h.bite -= step; if (h.bite <= 0) { h.bite = 22; const p = V(h.g.position.x, 4, h.g.position.z); explode(p, 13, 55, 'violet', false); bossAt(p, 14, 150); } }
       if (t >= 3.2) { for (const h of hs) { fx.burst(h.g.position, 16, 60, 'violet', 1.6); sm(h.g.position, 8, 26, 0.02); rm(h.g); } return true; } });
   };
   // Sky collapse: a dark disc pancakes the district
   T.collapse = () => {
-    const c = gaim().clone(), disc = new THREE.Group(); disc.add(new THREE.Mesh(new THREE.CylinderGeometry(260, 260, 14, 48), new THREE.MeshBasicMaterial({ color: 0x000000 })), Object.assign(new THREE.Mesh(new THREE.TorusGeometry(262, 2.4, 8, 64).rotateX(Math.PI / 2), bas([2.6, 2.2, 4.2])), { position: V(0, 7, 0) })); disc.position.set(c.x, Math.max(c.y, 0) + 520, c.z); scene.add(disc); let v = 40, t = 0, hit = false; sfx.rumble(3.5, 1); sfx.charge(2, 1); fx.flash(0.3, '#100020');
+    const c = gaim().clone(), disc = new THREE.Group(); disc.add(new THREE.Mesh(new THREE.CylinderGeometry(260, 260, 14, 48), new THREE.MeshBasicMaterial({ color: 0x000000 })), wp(new THREE.Mesh(new THREE.TorusGeometry(262, 2.4, 8, 64).rotateX(Math.PI / 2), bas([2.6, 2.2, 4.2])), { position: V(0, 7, 0) })); disc.position.set(c.x, Math.max(c.y, 0) + 520, c.z); scene.add(disc); let v = 40, t = 0, hit = false; sfx.rumble(3.5, 1); sfx.charge(2, 1); fx.flash(0.3, '#100020');
     E(dt => { if (!hit) { v += 520 * dt; disc.position.y -= v * dt; fx.doShake(0.6); if (disc.position.y <= c.y + 10) { hit = true; disc.position.y = c.y + 10; explode(c.clone(), 90, 150, 'violet', true); city.shockBand(c, 0, 320, 600, 95); city.blast(c, 160, 120); fx.addRing(V(c.x, 2, c.z), 0xb0a0ff, 380, 1.3); fx.addRing(V(c.x, 2, c.z), 0xffffff, 220, 0.9); fx.flash(1, '#fff'); fx.doShake(5); sfx.boom(8, 1); sm(c, 30, 80, 0.03); bossAt(c, 260, 6000); } } else { t += dt; disc.children[0].material.opacity = 1; if (t > 1.1) { rm(disc); return true; } } });
+  };
+
+  // Multiplicity: golden duplicates of the caster flank the field and each throws its own spell
+  T.clones = () => {
+    const cl = [], mat = bas([3.2, 2.4, 0.8], 0.6); for (let n = 0; n < 4; n++) { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.CapsuleGeometry(1.2, 3.4, 4, 10), mat), wp(new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 10), mat), { position: V(0, 3.3, 0) }), wp(new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.12, 6, 28), bas([3.6, 2.8, 1])), { position: V(0, 1.5, 1.2) })); g.scale.setScalar(2.6); const a = n / 4 * 6.283 + 0.78; g.position.set(P.pos.x + Math.cos(a) * 34, P.pos.y + 2, P.pos.z + Math.sin(a) * 34); scene.add(g); cl.push({ g, a, tick: 0.5 + n * 0.25, k: n }); fx.burst(g.position, 14, 40, 'gold', 1.4); } let t = 0; sfx.charge(0.8, 1.1);
+    E(dt => { t += dt; for (const c of cl) { c.a += dt * 0.7; c.g.position.set(P.pos.x + Math.cos(c.a) * 34, P.pos.y + 2 + Math.sin(t * 3 + c.k) * 1.5, P.pos.z + Math.sin(c.a) * 34); c.g.rotation.y = -c.a; c.g.children[2].rotation.z += dt * 3; c.tick -= dt;
+        if (c.tick <= 0 && t < 6.5) { c.tick = 0.9; const pt = city.randomTarget(P.pos, 230) || groundPoint(P.pos.x + (Math.random() - .5) * 300, P.pos.z + (Math.random() - .5) * 300), o = c.g.position.clone().add(V(0, 5, 0));
+          if (c.k % 2 === 0) { fx.addBolt(o, pt, [3.4, 2.4, 0.7], 0.25, 0, 0.06, 2.2); explode(pt.clone(), 20, 72, 'gold', false); } else { fx.addRing(V(pt.x, pt.y + 2, pt.z), 0xffc850, 50, 0.5); for (let m = 0; m < 3; m++) later(m * 0.12, () => explode(V(pt.x + (Math.random() - .5) * 30, pt.y, pt.z + (Math.random() - .5) * 30), 12, 55, 'gold', false)); } bossAt(pt, 20, 260); sfx.zap(0.3 * vol(pt)); } }
+      if (t >= 7.2) { for (const c of cl) { fx.burst(c.g.position, 20, 50, 'gold', 1.5); rm(c.g); } return true; } });
   };
 
   return T;

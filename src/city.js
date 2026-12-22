@@ -427,12 +427,12 @@ export class City {
   }
   update(dt) {
     for (let i = this.pending.length - 1; i >= 0; i--) {
-      const q = this.pending[i]; q.t -= dt; if (q.t > 0) continue;
+      const q = this.pending[i]; if (!q) continue; q.t -= dt; if (q.t > 0) continue;
       this.pending[i] = this.pending[this.pending.length - 1]; this.pending.pop();
       const c = q.c; if (this.chunks.state[c] !== 0) continue;
       if (!this.supported(c)) { const k = c * 3, S = this.chunks; this.detachChunk(c, (Math.random() - 0.5) * 5, -1, (Math.random() - 0.5) * 5, 0.6); if (this.dustCb && Math.random() < 0.3) this.dustCb(S.p[k], S.p[k + 1], S.p[k + 2], 5); }
-      if (this.pending.length > 8000) this.pending.length = 8000;
     }
+    if (this.pending.length > 8000) this.pending.length = 8000;
     this.chunks.update(dt); this.trees.update(dt); this.cars.update(dt); this.trains.update(dt);
   }
 

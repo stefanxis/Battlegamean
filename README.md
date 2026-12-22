@@ -26,3 +26,9 @@ WASD บิน · Space/Ctrl ขึ้นลง · Shift เร็ว · เม�
 - ฮีโร่ตัวที่ 6 ARCLIGHT (นักรบเกราะเทค ต้นฉบับ) 6 สกิล: Gatling Rounds, Micro-Missiles, Orbital Lance, Drone Squad, Carpet Bombs, Proton Cannon
 - ฮีโร่ตัวที่ 7 VOIDBORN (เงาแห่งความว่างเปล่า ต้นฉบับ) 6 สกิล: Shadow Tendrils, Reality Cut, Entropy, Phase Shift, Black Sun, Oblivion
 - บอสเรียกได้ไม่จำกัดจังหวะ (B, สูงสุด 12 ตัวพร้อมกัน) บอสตายแล้วเกมเล่นต่อได้ ไม่มีหน้าจอรีเพลย์
+
+## Skills (all 70 are distinct)
+Every hero has 10 skills; slot 1 is a hold skill. Skills use their own mechanics (summoned walkers, giant gauntlet, time-slow field, light-pillar prison, mines, plasma sphere, hellfire rings, crimson bands, astral projection, orbiting crescents, gale, clones, rainbow bridge, lightning web, twister, storm flight, static field, lightning curtain, gravity flip, probability roulette, mist, mirror shards, phoenix dive, sentinels, reality scatter, fissure, soul harvest, swarm, six stones, spears, molten field, time stasis, heavy armor, rocket plunge, flame jet, tactical nuke, shadow tendrils, dark rebirth, hounds, sky collapse, plus the older hero-specific ones). Sustained skills (gale, flame jet, flight, field, mist, twister, molten field, crescents, curtain) can be extended up to 3x by holding the button.
+
+## Destruction
+Buildings (hand-built city and the streamed far world) break into blocks. Blocks hit directly fly off, the rest lose support and collapse piece by piece, tumble, bounce and pile up as rubble.

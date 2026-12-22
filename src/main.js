@@ -9,7 +9,7 @@ import { FX, PAL } from './fx.js';
 import { Hero, makeHammer } from './hero.js';
 import { Boss } from './boss.js';
 import { FarWorld, WORLD_HALF } from './world.js';
-import { makeSkills } from './skills.js';
+import { makePowers } from './powers.js';
 import { initAudio, sfx, beamHum } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -1018,42 +1018,26 @@ function cast(i) {
 let castHold = 0;
 const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion]];
 
-/* ================= skills 7-10 for every hero (generic archetypes, themed per hero) ================= */
+/* ================= bespoke skills: every one of the 70 skills has its own mechanic + look ================= */
 const extraUps = [];
-const SK = makeSkills({ fx, city, sfx, P, look, scene, explode: (...a) => explode(...a), later, vol, gaim: () => aim, gboss: () => boss, aimBoss: () => aimBoss, bossPoint, groundPoint, hand: i => hero.handPos(i), setInv: v => { invuln = Math.max(invuln, v); }, ups: extraUps });
+const PW = makePowers({ fx, city, sfx, P, look, scene, explode: (...a) => explode(...a), later, vol, gaim: () => aim, gboss: () => boss, aimBoss: () => aimBoss, bossPoint, groundPoint, hand: i => hero.handPos(i), setInv: v => { invuln = Math.max(invuln, v); }, ups: extraUps, setSlow: v => { timeScale = v ? 0.25 : 1; $('slowmo').style.opacity = v ? 1 : 0; }, timeScale: () => timeScale, heal: n => { hp = Math.min(maxHp, hp + n); }, getHero: () => hero, held: () => mouseDown || keys['Digit' + (sel + 1)] || (sel === 9 && keys['Digit0']), setDist: d => { P.dist = d; } });
 const TH = [
-  { col: [2.6, 0.8, 3.6], hex: 0xb060ff, pal: 'violet' }, { col: [3.4, 2.4, 0.7], hex: 0xffc850, pal: 'gold' }, { col: [1.6, 2.6, 4.4], hex: 0x88bbff, pal: 'bolt' }, { col: [3.6, 0.5, 1.1], hex: 0xff3060, pal: 'crimson' },
-  { col: [3.4, 1, 3.6], hex: 0xc060ff, pal: 'violet' }, { col: [1.5, 3.4, 4.6], hex: 0x66ddff, pal: 'cyan' }, { col: [1.6, 1.0, 3.2], hex: 0xb0a0ff, pal: 'violet' },
+  { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] },
 ];
-const X = (h, type, name, th, icon, cd, o) => { const t = TH[h]; HEROES[h].powers.push({ name, th, icon, cd, col: t.col }); CASTS[h].push(SK[type]({ ...t, ...o })); };
-X(0, 'vortex', 'Abyss Maelstrom', 'พายุวังวนแห่งเหวลึก ดูดตึกขึ้นฟ้าแล้วระเบิด', '🌀', 12, { R: 120, dur: 4.2, str: 1.2 });
-X(0, 'dash', 'Shadow Step', 'พุ่งผ่านเงา ทะลุตึกเป็นแนวยาว', '➤', 5, { spd: 760, dur: 0.38, R: 16, F: 62, dmg: 1800 });
-X(0, 'comet', 'Void Comet', 'ดาวหางแห่งความว่างเปล่าตกใส่เป้าหมาย', '☄', 14, { R: 90, F: 145, spd: 380, size: 17 });
-X(0, 'cone', 'Rift Wave', 'คลื่นรอยแยกพุ่งเป็นพัดกว้างตรงหน้า', '◢', 8, { len: 320, half: 0.9, R: 24, F: 88, dmg: 1500 });
-X(1, 'seekers', 'Dimension Blades', 'ใบมีดมิติ 14 เล่มนำวิถีฟันเป้า', '✂', 7, { n: 14, R: 17, F: 62, dmg: 240, spd: 340 });
-X(1, 'dash', 'Astral Step', 'วาร์ปผ่านอวกาศ พุ่งฟันเป็นเส้นแสงทอง', '➤', 5, { spd: 760, dur: 0.38, R: 16, F: 62, dmg: 1800 });
-X(1, 'orbit', 'Cosmic Orrery', 'ดาวเคราะห์จำลอง 6 ดวงโคจรยิงเป้า', '🪐', 13, { n: 6, dur: 9, period: 0.32, R: 11, F: 46, dmg: 90, rad: 16 });
-X(1, 'rain', 'Starfall Rain', 'ฝนดาวตกทองทั่วย่าน', '✦', 9, { n: 28, rad: 200, dur: 2.8, R: 22, F: 76, dmg: 300 });
-X(2, 'line', 'Lightning Road', 'ถนนสายฟ้าผ่ายาวไปข้างหน้า', '⚡', 7, { n: 24, gap: 15, R: 26, F: 90, dmg: 1500 });
-X(2, 'comet', 'Valkyrie Strike', 'หอกฟ้าขนาดยักษ์ปักลงจากสวรรค์', '✧', 14, { R: 85, F: 140, spd: 420, size: 14 });
-X(2, 'orbit', 'Static Orbs', 'ลูกบอลไฟฟ้า 5 ลูกโคจรยิงอัตโนมัติ', '◉', 12, { n: 5, dur: 9, period: 0.3, R: 11, F: 46, dmg: 90, rad: 15 });
-X(2, 'sweep', 'Sky Cleaver', 'ลำสายฟ้ามหึมากวาดข้ามฟ้า', '▮', 16, { chg: 0.9, dur: 2.8, w: 3.4, R: 22, F: 82, dmg: 160 });
-X(3, 'vortex', 'Chaos Cyclone', 'พายุคาออสสีเลือดดูดทุกอย่างเข้าศูนย์กลาง', '🌪', 12, { R: 125, dur: 4.2, str: 1.3 });
-X(3, 'cone', 'Hex Fan', 'พัดคลื่นเวทแดงหลายระลอก', '◣', 8, { len: 300, half: 1.0, R: 22, F: 86, dmg: 1500 });
-X(3, 'comet', 'Blood Moon', 'จันทร์เลือดร่วงใส่เมือง', '●', 14, { R: 88, F: 142, spd: 370, size: 16 });
-X(3, 'rain', 'Crimson Rain', 'ฝนเวทแดงถล่มทั้งย่าน', '☂', 9, { n: 28, rad: 200, dur: 2.8, R: 22, F: 76, dmg: 300 });
-X(4, 'dash', 'Titan Charge', 'พุ่งชนด้วยร่างไททัน ทะลวงทุกอย่าง', '➤', 6, { spd: 700, dur: 0.45, R: 26, F: 80, dmg: 2400 });
-X(4, 'sweep', 'Gem Sweep', 'ลำแสงอัญมณีกวาดกว้าง 6 สีรวม', '▮', 15, { chg: 0.8, dur: 3, w: 3.6, R: 23, F: 84, dmg: 160 });
-X(4, 'line', 'Cosmic Cleave', 'ฟันผ่าพื้นดินเป็นร่องยาว', '╱', 8, { n: 26, gap: 15, R: 28, F: 95, dmg: 1600 });
-X(4, 'nova', 'Infinity Pulse', 'คลื่นพลังอัญมณีกระจายรอบตัวระยะไกล', '◎', 20, { maxR: 340, dur: 1.4, F: 100, dmg: 3500 });
-X(5, 'cone', 'Repulsor Fan', 'คลื่นรีพัลเซอร์กระแทกเป็นพัดหน้ากว้าง', '◢', 7, { len: 310, half: 0.9, R: 23, F: 86, dmg: 1500 });
-X(5, 'dash', 'Jet Dash', 'พุ่งด้วยเจ็ตความเร็วสูง', '➤', 5, { spd: 800, dur: 0.38, R: 16, F: 60, dmg: 1800 });
-X(5, 'chain', 'Arc Storm', 'อาร์กไฟฟ้ากระโดดข้ามอาคาร 20 ครั้ง', '⚡', 10, { hops: 20, rad: 260, R: 12, F: 48, dmg: 900 });
-X(5, 'pillar', 'Ion Pillar', 'เสาไอออนพิฆาตจากวงโคจร', '▮', 18, { R: 62, F: 125, chg: 1.7, dmg: 5000 });
-X(6, 'vortex', 'Night Tide', 'น้ำขึ้นแห่งเงา ดูดเมืองลงเหว', '🌑', 13, { R: 125, dur: 4.4, str: 1.3 });
-X(6, 'rain', 'Umbra Rain', 'ฝนเงามืดร่วงทั่วย่าน', '☂', 9, { n: 28, rad: 200, dur: 2.8, R: 22, F: 76, dmg: 300 });
-X(6, 'comet', 'Black Comet', 'ดาวหางดำชนเมือง', '☄', 14, { R: 92, F: 148, spd: 380, size: 17 });
-X(6, 'pillar', 'Null Pillar', 'เสาความว่างเปล่าพุ่งจากฟ้า', '▮', 18, { R: 64, F: 125, chg: 1.7, dmg: 5000 });
+// Final 10-skill kits (slot 1 = hold skill). `keep` reuses an existing hero-specific cast, `T` a new bespoke one.
+const KEEP = (h, name) => { const i = HEROES[h].powers.findIndex(p => p.name === name); return { p: HEROES[h].powers[i], c: CASTS[h][i] }; };
+const NEW = (h, key, name, th, icon, cd) => ({ p: { name, th, icon, cd, col: TH[h].col }, c: PW[key] });
+const KITS = [
+  [KEEP(0, 'Void Lance'), NEW(0, 'legion', 'Doom Legion', 'กองทัพหุ่นเกราะ 5 ตัวเดินหน้ายิงเป้า', '♜', 14), NEW(0, 'gauntlet', 'Iron Gauntlet', 'กำปั้นเหล็กยักษ์ทุบลงจากฟ้า', '✊', 12), NEW(0, 'timeplat', 'Time Dilation', 'ลานชะลอเวลารอบตัว 5 วินาที', '⧗', 16), NEW(0, 'prison', 'Light Prison', 'เสาแสง 8 ต้นล้อมแล้วบีบเข้าหากัน', '▥', 10), NEW(0, 'mines', 'Proximity Mines', 'ฝังทุ่นระเบิด 8 ลูก ระเบิดต่อเนื่อง', '✱', 9), NEW(0, 'cannon', 'Plasma Sphere', 'ลูกพลาสมายักษ์ลอยช้าๆ ระเบิดตอนชน', '◉', 13), NEW(0, 'hellfire', 'Hellfire Rings', 'เสาไฟนรกระเบิดเป็นวงแหวน 3 ชั้น', '♨', 12), KEEP(0, 'Meteor Storm'), KEEP(0, 'Cataclysm Rune')],
+  [KEEP(1, 'Sigil Barrage'), KEEP(1, 'Gate Strike'), KEEP(1, 'Mirror Fold'), KEEP(1, 'Hourglass Rewind'), KEEP(1, 'Aegis Mandala'), NEW(1, 'bands', 'Crimson Bands', 'วงแหวนพันธนาการ 5 ชั้นรัดแน่นแล้วระเบิด', '◌', 11), NEW(1, 'astral', 'Astral Projection', 'วิญญาณพุ่งออกจากร่างไประเบิดที่เป้าหมาย', '☯', 9), NEW(1, 'cloak', 'Cloak Crescents', 'ใบมีดจันทร์เสี้ยว 6 เล่มโคจรฟันรอบตัว (กดค้างเพื่อยืดเวลา)', '☽', 13), NEW(1, 'gale', 'Gale Chant', 'มนตร์พายุพัดกระหน่ำตรงหน้า (กดค้างเพื่อยืดเวลา)', '≋', 8), NEW(1, 'clones', 'Multiplicity', 'ร่างแยกทอง 4 ร่างช่วยร่ายเวท', '♊', 16)],
+  [KEEP(2, 'Bolt Volley'), KEEP(2, 'Hammer Throw'), KEEP(2, 'Tempest'), KEEP(2, 'Thunderclap'), NEW(2, 'bifrost', 'Rainbow Bridge', 'สะพานรุ้งวาร์ปตัวเองไประเบิดที่เป้า', '🌈', 12), NEW(2, 'web', 'Lightning Web', 'สายฟ้าแตกแขนงเป็นใยแมงมุม', '🕸', 8), NEW(2, 'twister', 'Thunder Twister', 'พายุทอร์นาโดเคลื่อนที่ดูดตึก (กดค้างเพื่อยืดเวลา)', '🌪', 11), NEW(2, 'flight', 'Storm Flight', 'บินด้วยสายฟ้า 6 วินาที อมตะ (กดค้างเพื่อยืดเวลา)', '🕊', 14), NEW(2, 'field', 'Static Field', 'สนามไฟฟ้าสถิตรอบตัว ฟ้าผ่าสุ่ม (กดค้างเพื่อยืดเวลา)', '⚛', 13), NEW(2, 'curtain', 'Lightning Curtain', 'ม่านสายฟ้ากว้างเคลื่อนไปข้างหน้า (กดค้างเพื่อยืดเวลา)', '▤', 12)],
+  [KEEP(3, 'Hex Wisps'), KEEP(3, 'Scarlet Orbs'), KEEP(3, 'Telekinetic Slam'), NEW(3, 'flip', 'Gravity Flip', 'กลับแรงโน้มถ่วง ตึกลอยขึ้นฟ้า', '⇧', 12), NEW(3, 'roulette', 'Probability Roulette', 'ทอยลูกเต๋าความน่าจะเป็น เอฟเฟกต์สุ่ม 6 แบบ', '🎲', 10), NEW(3, 'mist', 'Crimson Mist', 'หมอกแดงลอยกัดกร่อนตึก (กดค้างเพื่อยืดเวลา)', '☁', 11), NEW(3, 'shatter', 'Mirror Shards', 'เศษกระจกแดง 26 ชิ้นกระเด็นแทงเมือง', '◇', 9), NEW(3, 'phoenix', 'Phoenix Dive', 'นกเพลิงพุ่งชนเป้าหมายแล้วลุกไหม้เป็นวงกว้าง', '🔥', 15), NEW(3, 'sentinels', 'Hex Sentinels', 'ดวงตาเวท 4 ดวงลอยกลางอากาศยิงเป้า', '👁', 14), NEW(3, 'scatter', 'Reality Scatter', 'ทุกอย่างในรัศมีกระเด็นแบบสุ่ม', '✴', 20)],
+  [KEEP(4, 'Crystal Shards'), KEEP(4, 'The Snap'), KEEP(4, 'Stone Barrage'), NEW(4, 'fissure', 'Titan Fissure', 'รอยแยกแผ่นดินวิ่งยาวไปข้างหน้า', '⌇', 8), NEW(4, 'harvest', 'Soul Harvest', 'วิญญาณจากตึกไหลเข้าตัว รักษาพลัง', '☥', 12), NEW(4, 'swarm', 'Void Swarm', 'ฝูงยานรบ 34 ลำโจมตีเป้า', '⛴', 13), NEW(4, 'gems', 'Six Stones', 'อัญมณี 6 สีบรรจบกันเป็นระเบิดใหญ่', '◈', 17), NEW(4, 'spears', 'Titan Spears', 'หอกไททันปักพื้นแล้วระเบิดตามหลัง', '⇓', 10), NEW(4, 'lava', 'Molten Field', 'สนามลาวาหลอมเมืองรอบจุดเล็ง (กดค้างเพื่อยืดเวลา)', '♨', 14), NEW(4, 'stasis', 'Time Stasis', 'หยุดเศษซากกลางอากาศแล้วปล่อยพร้อมกัน', '⏸', 16)],
+  [KEEP(5, 'Gatling Rounds'), KEEP(5, 'Micro-Missiles'), KEEP(5, 'Orbital Lance'), KEEP(5, 'Drone Squad'), KEEP(5, 'Carpet Bombs'), KEEP(5, 'Proton Cannon'), NEW(5, 'hulk', 'Heavy Armor', 'ชุดเกราะยักษ์ เหยียบพื้นสะท้านทุกก้าว', '⛨', 20), NEW(5, 'plunge', 'Rocket Plunge', 'พุ่งขึ้นฟ้าแล้วดิ่งชนเป้า', '⇩', 11), NEW(5, 'flame', 'Flame Jet', 'ไฟพ่นจากฝ่ามือต่อเนื่อง (กดค้างเพื่อยืดเวลา)', '🔥', 9), NEW(5, 'nuke', 'Tactical Nuke', 'ระเบิดนิวเคลียร์ยุทธวิธี พร้อมเมฆเห็ด', '☢', 24)],
+  [KEEP(6, 'Void Ripples'), KEEP(6, 'Reality Cut'), KEEP(6, 'Entropy'), KEEP(6, 'Phase Shift'), KEEP(6, 'Black Sun'), KEEP(6, 'Oblivion'), NEW(6, 'tentacles', 'Shadow Tendrils', 'หนวดเงา 7 เส้นงอกจากพื้นฟาดเมือง', '⥁', 12), NEW(6, 'rebirth', 'Dark Rebirth', 'ฟื้นพลังเต็ม อมตะ พร้อมคลื่นผลัก', '♻', 22), NEW(6, 'hounds', 'Shadow Hounds', 'สุนัขเงา 5 ตัววิ่งกัดเมือง', '🐺', 10), NEW(6, 'collapse', 'Sky Collapse', 'จานดำยักษ์ร่วงลงมาบดเมือง', '⬛', 20)],
+];
+KITS.forEach((kit, h) => { HEROES[h].powers = kit.map(k => k.p); CASTS[h] = [null, ...kit.slice(1).map(k => k.c)]; });
+POWERS = HEROES[heroIdx].powers;
 buildSlots(); select(0);
 
 /* ---------- input ---------- */
