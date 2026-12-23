@@ -57,6 +57,7 @@ addEventListener('resize', () => {
 /* ---------- state ---------- */
 var frameN = 0;
 const P = { pos: new THREE.Vector3(0, 110, 60), vel: new THREE.Vector3(), yaw: 0, pitch: -0.18, dist: 6.5 };
+let holdT = 0, holdT0 = 0, noGrow = false; const GK = () => noGrow ? 1 : 1 + Math.min(holdT, 5) * 0.3; /* longer hold = wider radius, up to 2.5x */
 const keys = {}; let mouseDown = false, started = false, locked = false, timeScale = 1, camShake = new THREE.Vector3();
 const look = new THREE.Vector3(), camTarget = new THREE.Vector3();
 let aim = new THREE.Vector3(), aimHit = false; let boss = null;
@@ -160,7 +161,7 @@ applyTime(0);
 let hp = 1000; const maxHp = 1000; let dead = false, aimBoss = false;
 let shield = 0, invuln = 0;
 function hurtPlayer(a) { if (dead || invuln > 0) return; if (shield > 0) { fx.burst(P.pos, 6, 40, 'gold', 1.5); return; } hp -= a; $('vign').style.opacity = Math.min(0.85, 0.35 + a / 300); if (hp <= 0) { hp = 0; dead = true; $('endT').textContent = 'พ่ายแพ้'; $('endT').style.color = '#ff6a6a'; $('end').style.display = 'flex'; } }
-const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) => explode(...a), push: v => { if (shield > 0) v.multiplyScalar(0.25); P.pos.add(v); P.pos.y = Math.max(3, P.pos.y); }, onDeath: () => { toast('ORBIVORE ถูกกำจัด!'); } };
+const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) => { noGrow = true; try { return explode(...a); } finally { noGrow = false; } }, push: v => { if (shield > 0) v.multiplyScalar(0.25); P.pos.add(v); P.pos.y = Math.max(3, P.pos.y); }, onDeath: () => { toast('ORBIVORE ถูกกำจัด!'); } };
 const bosses = [];
 function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => { e.style.opacity = 0; }, 2500); }
 function pickBoss() { let best = null, bd = 1e12; for (const b of bosses) { if (!b.alive) continue; const d = b.pos.distanceTo(P.pos) + (b.dead ? 5000 : 0); if (d < bd) { bd = d; best = b; } } boss = best; }
@@ -178,6 +179,7 @@ city.dustCb = (x, y, z, sp) => { if (dustBudget-- > 0) { fx.dust(x, Math.max(1, 
 function vol(pos) { return Math.max(0.05, 1 - camera.position.distanceTo(pos) / 700); }
 let echoT = 0, inEcho = false;
 function explode(pos, R, force, pal = 'fire', big = false, noBoss = false) {
+  R *= GK();
   if (echoT > 0 && !inEcho && R >= 9) { const p2 = pos.clone(), R2 = R * 1.35, F2 = Math.min(190, force * 1.2); later(1.1, () => { inEcho = true; fx.addRing(new THREE.Vector3(p2.x, p2.y + 2, p2.z), 0x60ff90, R2 * 2.2, 0.5); explode(p2, R2, F2, 'green', big, noBoss); inEcho = false; }); }
   const n = city.blast(pos, R, force);
   if (!noBoss) for (const b of bosses) if (b.alive && !b.dead && pos.distanceTo(b.pos) < b.R + R * 0.5) { b.damage(R * 45, pos); fx.burst(pos, 14, 50, 'fire', 3); }
@@ -1040,7 +1042,9 @@ const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], 
 
 /* ================= bespoke skills: every one of the 70 skills has its own mechanic + look ================= */
 const extraUps = [];
-const PW = makePowers({ fx, city, sfx, P, look, scene, explode: (...a) => explode(...a), later, vol, gaim: () => aim, gboss: () => boss, aimBoss: () => aimBoss, bossPoint, groundPoint, hand: i => hero.handPos(i), setInv: v => { invuln = Math.max(invuln, v); }, ups: extraUps, setSlow: v => { timeScale = v ? 0.25 : 1; $('slowmo').style.opacity = v ? 1 : 0; }, timeScale: () => timeScale, echoOn: s => { echoT = s; }, heal: n => { hp = Math.min(maxHp, hp + n); }, getHero: () => hero, held: () => mouseDown || keys['Digit' + (sel + 1)] || (sel === 9 && keys['Digit0']), setDist: d => { P.dist = d; } });
+const gcity = new Proxy(city, { get(t, k) { const v = t[k]; if (typeof v !== 'function') return v; if (k === 'blast') return (c, R, f) => v.call(t, c, R * GK(), f); if (k === 'shockBand') return (c, r0, r1, h, f) => v.call(t, c, r0, r1 * GK(), h, f); if (k === 'pull') return (c, R, ...a) => v.call(t, c, R * GK(), ...a); if (k === 'snap' || k === 'rewind') return (c, R, ...a) => v.call(t, c, R * GK(), ...a); return v.bind(t); } });
+const gfx = new Proxy(fx, { get(t, k) { const v = t[k]; if (typeof v !== 'function') return v; if (k === 'addRing') return (pos, col, R, ...a) => v.call(t, pos, col, R * GK(), ...a); if (k === 'explosion') return (pos, r, ...a) => v.call(t, pos, r * GK(), ...a); return v.bind(t); } });
+const PW = makePowers({ fx: gfx, city: gcity, sfx, P, look, scene, explode: (...a) => explode(...a), later, vol, gaim: () => aim, gboss: () => boss, aimBoss: () => aimBoss, bossPoint, groundPoint, hand: i => hero.handPos(i), setInv: v => { invuln = Math.max(invuln, v); }, ups: extraUps, setSlow: v => { timeScale = v ? 0.25 : 1; $('slowmo').style.opacity = v ? 1 : 0; }, timeScale: () => timeScale, echoOn: s => { echoT = s; }, heal: n => { hp = Math.min(maxHp, hp + n); }, getHero: () => hero, held: () => mouseDown || keys['Digit' + (sel + 1)] || (sel === 9 && keys['Digit0']), setDist: d => { P.dist = d; } });
 const TH = [
   { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] }, { col: [4, 1.5, 0.3] }, { col: [1.4, 3.6, 0.9] }, { col: [0.7, 3.6, 1.4] }, { col: [2.4, 3.6, 4.6] }, { col: [3.6, 0.8, 3.4] }, { col: [0.6, 2.8, 4.4] }, { col: [3.4, 1.8, 1] }, { col: [3.8, 3.6, 0.7] }, { col: [2.2, 3.4, 4.4] }, { col: [1.6, 0.5, 3.6] }, { col: [4, 3.4, 1] }, { col: [1.6, 3.4, 0.5] }, { col: [4, 0.3, 0.7] }, { col: [2, 1.4, 4.4] }, { col: [0.6, 3.6, 1.6] }, { col: [3.6, 2.6, 0.8] }, { col: [3.6, 2.8, 4.4] }, { col: [3.4, 3.4, 4] }, { col: [3.4, 2.6, 4.2] },
 ];
@@ -1087,7 +1091,7 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('wheel', e => { P.dist = THREE.MathUtils.clamp(P.dist + e.deltaY * 0.01, 3, 60); });
 renderer.domElement.addEventListener('mousedown', e => {
   if (!started) return; if (!locked) { renderer.domElement.requestPointerLock?.(); }
-  if (e.button === 0) { mouseDown = true; if (sel !== 0) cast(sel); }
+  if (e.button === 0) { mouseDown = true; holdT = 0; holdT0 = performance.now(); if (sel !== 0) cast(sel); }
   if (e.button === 2) cast((sel + 1) % 6 === 0 ? 0 : sel);
 });
 addEventListener('mouseup', e => { if (e.button === 0) mouseDown = false; });
@@ -1124,7 +1128,7 @@ const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, lk = { id: null, x: 0, y: 0 
   const end = e => { for (const t of e.changedTouches) { if (t.identifier === joy.id) { joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; keys.ShiftLeft = false; } if (t.identifier === lk.id) lk.id = null; } };
   addEventListener('touchend', end); addEventListener('touchcancel', end);
   const hold = (id, on, off) => { const el = $(id); el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('down'); on(); }, opt); const up = e => { e.preventDefault(); el.classList.remove('down'); off(); }; el.addEventListener('touchend', up, opt); el.addEventListener('touchcancel', up, opt); };
-  hold('bFire', () => { mouseDown = true; if (sel !== 0) cast(sel); }, () => { mouseDown = false; });
+  hold('bFire', () => { mouseDown = true; holdT = 0; holdT0 = performance.now(); if (sel !== 0) cast(sel); }, () => { mouseDown = false; });
   hold('bUp', () => { keys.Space = true; }, () => { keys.Space = false; });
   hold('bDown', () => { keys.KeyC = true; }, () => { keys.KeyC = false; });
   hold('bHero', () => { if (started) setHero((heroIdx + 1) % HEROES.length); }, () => {});
@@ -1195,11 +1199,13 @@ function frame() {
     aimBoss = false;
     if (tb !== null && (!r || tb < r.dist)) { aim = o0.clone().addScaledVector(look, tb); aimHit = true; aimBoss = true; }
     else { aimHit = !!r; aim = r ? r.point : camera.position.clone().addScaledVector(look, 500); }
+    if (!isFinite(aim.x + aim.y + aim.z)) { aim = P.pos.clone().add(new THREE.Vector3(0, -20, -200)); aimHit = false; window.__nan = [camera.position.toArray(), look.toArray(), r ? r.point.toArray() : null]; }
   }
   // casting
   if (echoT > 0) echoT -= raw;
   if (started) {
     cdT.forEach((v, i) => { if (v > 0) cdT[i] = Math.max(0, v - dt); });
+    if (mouseDown) holdT = (performance.now() - holdT0) / 1000;
     const held = mouseDown && POWERS[sel].hold && locked !== false; beam.on = held && heroIdx === 0; sparksOn = held && heroIdx === 1; voltOn = held && heroIdx === 2; hexOn = held && heroIdx === 3; gemOn = held && heroIdx === 4; gatOn = held && heroIdx === 5; tendOn = held && heroIdx === 6;
     if (window.__demo && window.__demo.beam) beam.on = true;
     if (held && HOLDFN[heroIdx]) HOLDFN[heroIdx](dt);
@@ -1231,7 +1237,7 @@ function frame() {
 }
 frame();
 
-window.__g = { far, hold(v) { mouseDown = v; }, bosses, spawnDummies, dummies, setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
+window.__g = { get gk() { return GK(); }, far, hold(v) { mouseDown = v; }, bosses, spawnDummies, dummies, setHero, get hero() { return hero; }, get shield() { return shield; }, summonBoss, get boss() { return boss; }, hurtPlayer, applyTime, P, city, fx, cast, select, explode, setView(y, p, d) { P.yaw = y; P.pitch = p; if (d) P.dist = d; }, start, get aim() { return aim; }, demo(v) { window.__demo = v || {}; started = true; $('intro').style.display = 'none'; $('hud').style.display = 'block'; locked = true; } };
 
 /* ================= graphics quality ================= */
 function applyQuality(l, live) {
