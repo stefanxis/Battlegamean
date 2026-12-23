@@ -160,7 +160,8 @@ applyTime(0);
 /* ---------- player health & boss ---------- */
 let hp = 1000; const maxHp = 1000; let dead = false, aimBoss = false;
 let shield = 0, invuln = 0;
-function hurtPlayer(a) { if (dead || invuln > 0) return; if (shield > 0) { fx.burst(P.pos, 6, 40, 'gold', 1.5); return; } hp -= a; $('vign').style.opacity = Math.min(0.85, 0.35 + a / 300); if (hp <= 0) { hp = 0; dead = true; $('endT').textContent = 'พ่ายแพ้'; $('endT').style.color = '#ff6a6a'; $('end').style.display = 'flex'; } }
+let lastVib = 0;
+function hurtPlayer(a) { if (dead || invuln > 0) return; if (shield > 0) { fx.burst(P.pos, 6, 40, 'gold', 1.5); return; } hp -= a; if (window.Android && performance.now() - lastVib > 250) { lastVib = performance.now(); try { window.Android.vibrate(Math.min(90, 20 + a * 0.3)); } catch (e) {} } $('vign').style.opacity = Math.min(0.85, 0.35 + a / 300); if (hp <= 0) { hp = 0; dead = true; $('endT').textContent = 'พ่ายแพ้'; $('endT').style.color = '#ff6a6a'; $('end').style.display = 'flex'; } }
 const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) => { noGrow = true; try { return explode(...a); } finally { noGrow = false; } }, push: v => { if (shield > 0) v.multiplyScalar(0.25); P.pos.add(v); P.pos.y = Math.max(3, P.pos.y); }, onDeath: () => { toast('ORBIVORE ถูกกำจัด!'); } };
 const bosses = [];
 function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => { e.style.opacity = 0; }, 2500); }
@@ -1261,3 +1262,11 @@ function toggleBossMenu(force) {
   const list = $('bossList'); BOSS_LIST.forEach((b, i) => { const d = document.createElement('div'); d.className = 'bc'; d.style.borderColor = b.col; d.innerHTML = `<span class="bi">${b.ic}</span><b>${b.name}</b><small>${b.th}</small>`; d.addEventListener('click', e => { e.stopPropagation(); summonBoss(i); }); list.appendChild(d); });
   $('bossClose').onclick = e => { e.stopPropagation(); toggleBossMenu(false); };
 }
+
+/* ================= mobile / Android shell hooks ================= */
+window.__back = () => {
+  if ($('bossMenu').style.display === 'flex') { toggleBossMenu(false); return; }
+  if (!started) return;
+  const p = $('pause'); p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
+};
+$('pause').addEventListener('click', e => { if (IS_TOUCH && !e.target.closest('.qb,.qs,.qnote')) $('pause').style.display = 'none'; });

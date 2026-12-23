@@ -1,0 +1,1 @@
+<resources><style name="Theme.HK" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">#05030c</item><item name="android:windowFullscreen">true</item><item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item><item name="android:statusBarColor">#05030c</item><item name="android:navigationBarColor">#05030c</item></style></resources>
