@@ -6,12 +6,13 @@ import * as THREE from 'three';
 const clamp = THREE.MathUtils.clamp, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const bas = (c, o = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 
-class BossLite {
+export class BossLite {
   constructor(scene, ctx, o) {
     this.scene = scene; this.ctx = ctx; this.maxHp = o.hp; this.hp = o.hp; this.R = o.R; this.alive = true; this.dead = false; this.orbs = [];
     this.pos = V(); this.state = 'intro'; this.t = 0; this.time = 0; this.cd = 3; this.attack = null; this.last = -1; this.warn = ''; this.yaw = 0; this.dying = 0; this.marks = []; this.hurt = 0;
     this.group = new THREE.Group(); scene.add(this.group); this.names = o.names; this.dist = o.dist; this.alt = o.alt;
   }
+  bob() { return 0; }
   mouth() { return this.pos.clone(); }
   contains(p, extra = 0) { return p.distanceTo(this.pos) < this.R + extra; }
   rayHit(o, d) { if (this.dead) return null; const oc = o.clone().sub(this.pos), b = oc.dot(d), cc = oc.dot(oc) - this.R * this.R, disc = b * b - cc; if (disc < 0) return null; const t = -b - Math.sqrt(disc); return t > 0 ? t : (-b + Math.sqrt(disc) > 0 ? 0.01 : null); }

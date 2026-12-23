@@ -11,6 +11,7 @@ import { Boss } from './boss.js';
 const WORLD_HALF = 1500;
 import { makePowers } from './powers.js';
 import { Emberwyrm, Stonewarden } from './bosses2.js';
+import { Glacieron, Tempestor } from './bosses3.js';
 import { initAudio, sfx, beamHum } from './audio.js';
 
 const $ = id => document.getElementById(id);
@@ -41,7 +42,7 @@ const hemi = new THREE.HemisphereLight(0x8aa0d8, 0x40302c, 1.0); scene.add(hemi)
 
 const city = new City(scene, undefined, { lite: Q0.lite, F: Q0.F });
 const fx = new FX(scene, camera, renderer);
-const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void'), new Hero(scene, 'fire'), new Hero(scene, 'nature'), new Hero(scene, 'trick'), new Hero(scene, 'ice'), new Hero(scene, 'neon'), new Hero(scene, 'aqua'), new Hero(scene, 'mag'), new Hero(scene, 'sonic'), new Hero(scene, 'g15'), new Hero(scene, 'g16'), new Hero(scene, 'g17'), new Hero(scene, 'g18'), new Hero(scene, 'g19'), new Hero(scene, 'g20'), new Hero(scene, 'g21'), new Hero(scene, 'g22'), new Hero(scene, 'g23'), new Hero(scene, 'g24')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
+const heroes = [new Hero(scene, 'king'), new Hero(scene, 'mage'), new Hero(scene, 'storm'), new Hero(scene, 'witch'), new Hero(scene, 'titan'), new Hero(scene, 'tech'), new Hero(scene, 'void'), new Hero(scene, 'fire'), new Hero(scene, 'nature'), new Hero(scene, 'trick'), new Hero(scene, 'ice'), new Hero(scene, 'neon'), new Hero(scene, 'aqua'), new Hero(scene, 'mag'), new Hero(scene, 'sonic'), new Hero(scene, 'g15'), new Hero(scene, 'g16'), new Hero(scene, 'g17'), new Hero(scene, 'g18'), new Hero(scene, 'g19'), new Hero(scene, 'g20'), new Hero(scene, 'g21'), new Hero(scene, 'g22'), new Hero(scene, 'g23'), new Hero(scene, 'g24'), new Hero(scene, 'g25')]; heroes.forEach((h, k) => { h.root.visible = k === 0; }); let hero = heroes[0]; let heroIdx = 0, selectedHero = 0;
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -115,7 +116,7 @@ const HEROES = [
   { name: 'VERDALUNE', powers: [] },
   { name: 'SYLTHAR', powers: [] },
   { name: 'GLACYRA', powers: [] }, { name: 'NEONYX', powers: [] }, { name: 'AQUARION', powers: [] }, { name: 'MAGNAR', powers: [] }, { name: 'RESONA', powers: [] },
-  { name: 'TEMPESTRA', powers: [] }, { name: 'UMBRAX', powers: [] }, { name: 'HELIARCH', powers: [] }, { name: 'RUSTBANE', powers: [] }, { name: 'BLOODMOON', powers: [] }, { name: 'GRAVITAS', powers: [] }, { name: 'CRYPTARCH', powers: [] }, { name: 'SANDWRAITH', powers: [] }, { name: 'COSMARA', powers: [] }, { name: 'BLADEMAW', powers: [] },
+  { name: 'TEMPESTRA', powers: [] }, { name: 'UMBRAX', powers: [] }, { name: 'HELIARCH', powers: [] }, { name: 'RUSTBANE', powers: [] }, { name: 'BLOODMOON', powers: [] }, { name: 'GRAVITAS', powers: [] }, { name: 'CRYPTARCH', powers: [] }, { name: 'SANDWRAITH', powers: [] }, { name: 'COSMARA', powers: [] }, { name: 'BLADEMAW', powers: [] }, { name: 'AEONIS · THE TIME', powers: [] },
 ];
 let POWERS = HEROES[0].powers;
 let sel = 0; const cdT = new Array(10).fill(0);
@@ -163,9 +164,10 @@ const bossCtx = { fx, city, sfx, player: P, hurt: hurtPlayer, explode: (...a) =>
 const bosses = [];
 function toast(t) { const e = $('toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => { e.style.opacity = 0; }, 2500); }
 function pickBoss() { let best = null, bd = 1e12; for (const b of bosses) { if (!b.alive) continue; const d = b.pos.distanceTo(P.pos) + (b.dead ? 5000 : 0); if (d < bd) { bd = d; best = b; } } boss = best; }
+const BOSS_LIST = [{ cls: Boss, name: 'ORBIVORE', th: 'ยักษ์กินดาวเคราะห์', ic: '👾', col: '#ff6ad8' }, { cls: Emberwyrm, name: 'EMBERWYRM', th: 'มังกรเพลิงบนฟ้า', ic: '🐉', col: '#ff9a30' }, { cls: Stonewarden, name: 'STONEWARDEN', th: 'ยักษ์หินเดินดิน', ic: '🗿', col: '#b0a090' }, { cls: Glacieron, name: 'GLACIERON', th: 'ยักษ์คริสตัลน้ำแข็ง', ic: '🧊', col: '#80d0ff' }, { cls: Tempestor, name: 'TEMPESTOR', th: 'พายุสายฟ้ามีชีวิต', ic: '⛈', col: '#a0b8ff' }];
 function summonBoss(kind) {
-  if (!started || bosses.filter(b => b.alive).length >= 12) return;
-  const kinds = [[Boss, 'ORBIVORE'], [Emberwyrm, 'EMBERWYRM'], [Stonewarden, 'STONEWARDEN']], k = kinds[kind | 0];
+  if (!started || bosses.filter(b => b.alive).length >= 60) return;
+  const kinds = BOSS_LIST.map(b => [b.cls, b.name]), k = kinds[kind | 0];
   const b = new k[0](scene, { ...bossCtx, onDeath: () => toast(k[1] + ' ถูกกำจัด!') }); toast('บอสปรากฏ: ' + k[1]); b.start(P.pos, Math.random() * 6.28); bosses.push(b); pickBoss(); $('bossbar').style.display = 'block'; sfx.boom(6, 1);
 }
 $('endB').onclick = () => location.reload();
@@ -530,7 +532,7 @@ let voltOn = false, voltTick = 0; const BOLT = [2.4, 3.2, 4.6];
 function updateVolley(dt) {
   if (!voltOn || !started) return; voltTick -= dt; if (voltTick > 0) return; voltTick = 0.1;
   let pt; if (aimBoss && boss && boss.alive) { const rd = new THREE.Vector3(Math.random() - .5, Math.random() * .6 - .2, Math.random() - .5).normalize(); pt = boss.pos.clone().addScaledVector(rd, boss.R * 0.95); }
-  else { pt = aim.clone(); pt.x += (Math.random() - .5) * 22; pt.z += (Math.random() - .5) * 22; const h = city.raycast(new THREE.Vector3(pt.x, 500, pt.z), new THREE.Vector3(0, -1, 0), 520, 3); if (h) pt.copy(h.point); }
+  else { pt = aim.clone(); const h = city.raycast(new THREE.Vector3(pt.x, 500, pt.z), new THREE.Vector3(0, -1, 0), 520, 3); if (h) pt.copy(h.point); }
   const top = new THREE.Vector3(pt.x + (Math.random() - .5) * 40, Math.max(pt.y + 260, 300), pt.z + (Math.random() - .5) * 40);
   fx.addBolt(top, pt, BOLT, 0.2, 0, 0.06, 1.1); fx.addBolt(hero.handPos(Math.random() < .5 ? 0 : 1), hero.handPos(2).add(new THREE.Vector3((Math.random() - .5) * 10, 4 + Math.random() * 6, (Math.random() - .5) * 10)), BOLT, 0.12, 0, 0.2, 0.5);
   city.blast(pt, 9, 40); fx.explosion(pt, 6, 'bolt', { noRing: true }); fx.flashLight(pt, 0x88bbff, 120, 0.15); fx.doShake(0.25);
@@ -722,7 +724,7 @@ const GEM = [[3.4, 1, 3.8], [3.6, 2.6, 0.6]];
 function updateGems(dt) {
   if (!gemOn || !started) return; gemTick -= dt; if (gemTick > 0) return; gemTick = 0.38;
   const o = hero.handPos(2).add(new THREE.Vector3(0, 1, 0)), base = ((aimBoss && boss && boss.alive) ? boss.pos.clone() : aim.clone()).sub(o).normalize(), side = new THREE.Vector3().crossVectors(base, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(side, base);
-  for (let k = -3; k <= 3; k++) { const d = base.clone().addScaledVector(side, k * 0.07).addScaledVector(up, (Math.random() - .5) * 0.08).normalize(); shots.push({ kind: 'shard', p: o.clone(), v: d.multiplyScalar(620), t: 0, life: 1.6, c: k % 2 ? 0 : 1 }); }
+  for (let k = -3; k <= 3; k++) { const d = base.clone().addScaledVector(side, k * 0.012).normalize(); shots.push({ kind: 'shard', p: o.clone(), v: d.multiplyScalar(620), t: 0, life: 1.6, c: k % 2 ? 0 : 1 }); }
   fx.burst(o, 10, 60, 'violet', 1.2); sfx.boom(0.6, 0.5); fx.doShake(0.35);
 }
 const moons = [];
@@ -841,7 +843,7 @@ function updateDummies(dt) {
 const CY = [1.5, 3.4, 4.6], TRACER = [4, 3, 1]; let gatOn = false, gatTick = 0, gatH = 0;
 function updateGat(dt) {
   if (!gatOn || !started) return; gatTick -= dt; if (gatTick > 0) return; gatTick = 0.04; gatH ^= 1;
-  const pt = (aimBoss && boss && boss.alive) ? bossPoint() : aim.clone().add(new THREE.Vector3((Math.random() - .5) * 14, 0, (Math.random() - .5) * 14));
+  const pt = (aimBoss && boss && boss.alive) ? bossPoint() : aim.clone();
   fx.addBolt(hero.handPos(gatH), pt, TRACER, 0.05, 0, 0.004, 0.7); city.blast(pt, 6.5, 34); fx.burst(pt, 3, 40, 'gold', 0.6); fx.add.emit(pt.x, pt.y, pt.z, 0, 0, 0, 0.08, 6, 1, [4, 3, 1], [1, 0.4, 0], 1, 0, 0); fx.doShake(0.08);
   if (boss && boss.alive && boss.contains(pt, 14)) boss.damage(30, pt); if (Math.random() < 0.35) sfx.small(0.25);
 }
@@ -1034,13 +1036,13 @@ function cast(i) {
   CASTS[heroIdx][i]?.();
 }
 let castHold = 0;
-const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null]];
+const CASTS = [[null, castMeteor, castNova, castLightning, castHole, castRune], [null, castGate, castFold, castRewind, castAegis, castEclipse], [null, castHammer, castTempest, castClap, castDash, castWrath], [null, castHexSphere, castOrbs, castTK, castWard, castBreak], [null, castMoon, castQuake, castSiphon, castBarrage, castSnap], [null, castMissiles, castLance, castDrones, castCarpet, castProton], [null, castCut, castEntropy, castPhase, castSun, castOblivion], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null], [null]];
 
 /* ================= bespoke skills: every one of the 70 skills has its own mechanic + look ================= */
 const extraUps = [];
 const PW = makePowers({ fx, city, sfx, P, look, scene, explode: (...a) => explode(...a), later, vol, gaim: () => aim, gboss: () => boss, aimBoss: () => aimBoss, bossPoint, groundPoint, hand: i => hero.handPos(i), setInv: v => { invuln = Math.max(invuln, v); }, ups: extraUps, setSlow: v => { timeScale = v ? 0.25 : 1; $('slowmo').style.opacity = v ? 1 : 0; }, timeScale: () => timeScale, echoOn: s => { echoT = s; }, heal: n => { hp = Math.min(maxHp, hp + n); }, getHero: () => hero, held: () => mouseDown || keys['Digit' + (sel + 1)] || (sel === 9 && keys['Digit0']), setDist: d => { P.dist = d; } });
 const TH = [
-  { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] }, { col: [4, 1.5, 0.3] }, { col: [1.4, 3.6, 0.9] }, { col: [0.7, 3.6, 1.4] }, { col: [2.4, 3.6, 4.6] }, { col: [3.6, 0.8, 3.4] }, { col: [0.6, 2.8, 4.4] }, { col: [3.4, 1.8, 1] }, { col: [3.8, 3.6, 0.7] }, { col: [2.2, 3.4, 4.4] }, { col: [1.6, 0.5, 3.6] }, { col: [4, 3.4, 1] }, { col: [1.6, 3.4, 0.5] }, { col: [4, 0.3, 0.7] }, { col: [2, 1.4, 4.4] }, { col: [0.6, 3.6, 1.6] }, { col: [3.6, 2.6, 0.8] }, { col: [3.6, 2.8, 4.4] }, { col: [3.4, 3.4, 4] },
+  { col: [2.6, 0.8, 3.6] }, { col: [3.4, 2.4, 0.7] }, { col: [1.6, 2.6, 4.4] }, { col: [3.6, 0.5, 1] }, { col: [3.4, 1, 3.6] }, { col: [1.5, 3.4, 4.6] }, { col: [2.4, 2.2, 3.6] }, { col: [4, 1.5, 0.3] }, { col: [1.4, 3.6, 0.9] }, { col: [0.7, 3.6, 1.4] }, { col: [2.4, 3.6, 4.6] }, { col: [3.6, 0.8, 3.4] }, { col: [0.6, 2.8, 4.4] }, { col: [3.4, 1.8, 1] }, { col: [3.8, 3.6, 0.7] }, { col: [2.2, 3.4, 4.4] }, { col: [1.6, 0.5, 3.6] }, { col: [4, 3.4, 1] }, { col: [1.6, 3.4, 0.5] }, { col: [4, 0.3, 0.7] }, { col: [2, 1.4, 4.4] }, { col: [0.6, 3.6, 1.6] }, { col: [3.6, 2.6, 0.8] }, { col: [3.6, 2.8, 4.4] }, { col: [3.4, 3.4, 4] }, { col: [3.4, 2.6, 4.2] },
 ];
 // Final 10-skill kits (slot 1 = hold skill). `keep` reuses an existing hero-specific cast, `T` a new bespoke one.
 const KEEP = (h, name) => { const i = HEROES[h].powers.findIndex(p => p.name === name); return { p: HEROES[h].powers[i], c: CASTS[h][i] }; };
@@ -1062,9 +1064,9 @@ KITS.push([NEW(11, 'g5', 'Glitch Stream', 'บล็อกกลิตช์เ�
 KITS.push([NEW(12, 'g6', 'Bubble Stream', 'ฟองน้ำยักษ์ลอยไปแตกที่เป้า (กดค้าง)', '◯', 0), NEW(12, 'tsunami', 'Tsunami', 'คลื่นยักษ์สูง 95 ม. ถาโถมไปข้างหน้า', '🌊', 14), NEW(12, 'whirl', 'Whirlpool', 'น้ำวนดูดตึกแล้วระเบิดยุบ', '🌀', 13), NEW(12, 'flood', 'Flood', 'น้ำท่วมสูงขึ้นทั้งย่านแล้วถอย', '≈', 15), NEW(12, 'whale', 'Whale Breach', 'วาฬยักษ์กระโดดข้ามเมืองแล้วทิ้งตัวทับ', '🐋', 17), NEW(12, 'steam', 'Steam Burst', 'ไอน้ำร้อนระเบิดเป็นโดมขยาย', '♨', 10), NEW(12, 'torpedo', 'Torpedo Run', 'ตอร์ปิโด 10 ลูกวิ่งต่ำตามพื้น', '➤', 10), NEW(12, 'drill', 'Torrent Drill', 'สว่านน้ำเจาะทะลุตึกเป็นแนว', '⟁', 10), NEW(12, 'slice', 'Waterjet Slice', 'ใบมีดน้ำตัดยอดตึกกวาดเป็นพัด', '⌒', 11), NEW(12, 'deluge', 'Deluge', 'ฝนมหาวาตภัยเสาน้ำถล่ม (กดค้างเพื่อยืดเวลา)', '☔', 24)]);
 KITS.push([NEW(13, 'g7', 'Scrap Cannon', 'ดูดเศษซากตึกยิงใส่เป้า (กดค้าง)', '⛓', 0), NEW(13, 'press', 'Crusher Press', 'แผ่นเหล็กยักษ์ 2 ข้างบีบเข้าหากัน', '▐▌', 12), NEW(13, 'rail', 'Railgun', 'ชาร์จขดลวดแล้วยิงลำเหล็กทะลุเมือง', '═', 11), NEW(13, 'carrain', 'Car Rain', 'เหวี่ยงรถทุกคันใกล้ตัวใส่เป้า', '🚗', 12), NEW(13, 'polarity', 'Polarity Flip', 'ดูดเข้าแล้วผลักออกสุดแรง', '⇄', 14), NEW(13, 'anvil', 'Anvil Rain', 'ทั่งเหล็ก 8 อันตกจากฟ้า', '⚒', 11), NEW(13, 'wreck', 'Wrecking Ball', 'ลูกเหล็กโซ่ยักษ์หวดรอบตัว (กดค้างเพื่อยืดเวลา)', '●', 13), NEW(13, 'pylons', 'Tesla Pylons', 'เสาเทสลา 4 ต้นกักไฟฟ้ากลางลาน', '⚡', 14), NEW(13, 'train', 'Bullet Train', 'รถไฟแม่เหล็ก 14 ตู้พุ่งทะลุเมือง', '🚄', 15), NEW(13, 'magnetar', 'Magnetar', 'ดาวแม่เหล็กยกซากตึกขึ้นฟ้าแล้วปล่อยทิ้ง', '✹', 26)]);
 KITS.push([NEW(14, 'g8', 'Bass Cannon', 'วงเสียงเบสพุ่งจากมือไปทะลวงเป้า (กดค้าง)', '◎', 0), NEW(14, 'resonance', 'Resonance Shatter', 'สั่นพ้องตึกจนแตกละเอียด', '≋', 12), NEW(14, 'mach', 'Sonic Boom Dash', 'พุ่งทะลุกำแพงเสียง', '➳', 9), NEW(14, 'speakers', 'Speaker Wall', 'กำแพงลำโพง 9 ตู้ยิงคลื่นพร้อมกัน', '🔊', 14), NEW(14, 'tuning', 'Tuning Fork', 'ส้อมเสียงยักษ์ปักพื้น คลื่นสั่นสะเทือน', 'Ψ', 14), NEW(14, 'bassdrop', 'Bass Drop', 'เบสดรอป 4 จังหวะ ยิ่งแรง', '♬', 13), NEW(14, 'drums', 'Drum Circle', 'กลองยักษ์ 6 ใบรัวจังหวะระเบิด', '🥁', 14), NEW(14, 'glassbreak', 'Glass Break', 'เสียงแหลมทำลายตึกชั้นบนทั้งย่าน', '✧', 11), NEW(14, 'sonar', 'Sonar Ping', 'โซนาร์ติดเป้าตึกแล้วระเบิดทีละหลัง', '◉', 13), NEW(14, 'symphony', 'Symphony of Ruin', 'ซิมโฟนี 4 ท่อน จบด้วยระเบิดมหึมา', '♪', 28)]);
-for (let h = 15; h <= 24; h++) KITS.push(PW.GENKITS[h].map(k => NEW(h, k.key, k.name, k.th, k.icon, k.cd)));
+for (let h = 15; h <= 25; h++) KITS.push(PW.GENKITS[h].map(k => NEW(h, k.key, k.name, k.th, k.icon, k.cd)));
 KITS.forEach((kit, h) => { HEROES[h].powers = kit.map(k => k.p); CASTS[h] = [null, ...kit.slice(1).map(k => k.c)]; });
-HEROES[7].powers[0].hold = true; HEROES[8].powers[0].hold = true; HEROES[9].powers[0].hold = true; for (let h = 10; h <= 24; h++) HEROES[h].powers[0].hold = true; HEROES[7].powers[0].icon = '♨'; const HOLDFN = { 7: PW.g1, 8: PW.g2, 9: PW.g3, 10: PW.g4, 11: PW.g5, 12: PW.g6, 13: PW.g7, 14: PW.g8 }; for (let h = 15; h <= 24; h++) HOLDFN[h] = PW['x' + h + '_0'];
+HEROES[7].powers[0].hold = true; HEROES[8].powers[0].hold = true; HEROES[9].powers[0].hold = true; for (let h = 10; h <= 25; h++) HEROES[h].powers[0].hold = true; HEROES[7].powers[0].icon = '♨'; const HOLDFN = { 7: PW.g1, 8: PW.g2, 9: PW.g3, 10: PW.g4, 11: PW.g5, 12: PW.g6, 13: PW.g7, 14: PW.g8 }; for (let h = 15; h <= 25; h++) HOLDFN[h] = PW['x' + h + '_0'];
 POWERS = HEROES[heroIdx].powers;
 buildSlots(); select(0);
 
@@ -1075,7 +1077,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF') { timeScale = timeScale < 1 ? 1 : 0.25; $('slowmo').style.opacity = timeScale < 1 ? 1 : 0; }
   if (e.code === 'KeyR') location.reload();
   if (e.code === 'KeyN') applyTime((timeIdx + 1) % 3);
-  if (e.code === 'KeyB') summonBoss(0); if (e.code === 'KeyV') summonBoss(1); if (e.code === 'KeyC') summonBoss(2);
+  if (e.code === 'KeyB' && started) { toggleBossMenu(); e.preventDefault(); } if (e.code === 'Escape' && $('bossMenu').style.display === 'flex') toggleBossMenu(false);
   if (e.code === 'KeyG' && started) spawnDummies(6);
   if (e.code === 'KeyH' && started) setHero((heroIdx + 1) % HEROES.length);
   if (e.code === 'KeyQ') select((sel + POWERS.length - 1) % POWERS.length); if (e.code === 'KeyE') select((sel + 1) % POWERS.length);
@@ -1096,7 +1098,7 @@ addEventListener('mousemove', e => {
 });
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === renderer.domElement;
-  if (started) $('pause').style.display = locked ? 'none' : 'flex';
+  if (started) $('pause').style.display = (locked || $('bossMenu').style.display === 'flex') ? 'none' : 'flex';
 });
 function start() {
   initAudio(); setHero(selectedHero); started = true;
@@ -1126,7 +1128,7 @@ const joy = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, lk = { id: null, x: 0, y: 0 
   hold('bUp', () => { keys.Space = true; }, () => { keys.Space = false; });
   hold('bDown', () => { keys.KeyC = true; }, () => { keys.KeyC = false; });
   hold('bHero', () => { if (started) setHero((heroIdx + 1) % HEROES.length); }, () => {});
-  hold('bBoss', () => summonBoss(0), () => {}); hold('bBoss2', () => summonBoss(1), () => {}); hold('bBoss3', () => summonBoss(2), () => {});
+  hold('bBoss', () => toggleBossMenu(), () => {});
   hold('bDum', () => { if (started) spawnDummies(6); }, () => {});
   hold('bTime', () => applyTime((timeIdx + 1) % 3), () => {});
   let slow = false; hold('bSlow', () => { slow = !slow; timeScale = slow ? 0.25 : 1; $('slowmo').style.opacity = slow ? 1 : 0; }, () => {});
@@ -1242,3 +1244,14 @@ function applyQuality(l, live) {
 city.F0 = Q0.F;
 document.querySelectorAll('.qb').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); applyQuality(+b.dataset.q, true); }));
 applyQuality(QL, false);
+
+/* ================= boss picker (B) ================= */
+function toggleBossMenu(force) {
+  const m = $('bossMenu'), on = force === undefined ? m.style.display !== 'flex' : force;
+  m.style.display = on ? 'flex' : 'none';
+  if (on) { document.exitPointerLock?.(); } else if (!IS_TOUCH && started) renderer.domElement.requestPointerLock?.();
+}
+{
+  const list = $('bossList'); BOSS_LIST.forEach((b, i) => { const d = document.createElement('div'); d.className = 'bc'; d.style.borderColor = b.col; d.innerHTML = `<span class="bi">${b.ic}</span><b>${b.name}</b><small>${b.th}</small>`; d.addEventListener('click', e => { e.stopPropagation(); summonBoss(i); }); list.appendChild(d); });
+  $('bossClose').onclick = e => { e.stopPropagation(); toggleBossMenu(false); };
+}

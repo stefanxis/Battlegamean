@@ -36,6 +36,7 @@ const GENSTY = {
   21: { skin: 0xcfcab0, hair: null, glowEyes: true, coat: true },
   22: { skin: 0xb48050, hair: 0x1a1008, hairStyle: 'short', helm: 'hood', coat: true },
   23: { skin: 0xc8b0e8, hair: 0x3a3aff, hairStyle: 'long', glowEyes: true },
+  25: { skin: 0xd8b898, hair: 0xe8e8f0, hairStyle: 'long', glowEyes: true, coat: true },
   24: { skin: 0xe0c0a0, hair: 0x101010, hairStyle: 'mohawk', eye: 0x202020, noCape: true },
 };
 const GEN = {
@@ -48,6 +49,7 @@ const GEN = {
   21: [0xc8c4b0, 0x8a8a78, 0x2a3a2a, 0x10180e, 0x60ffa0, [0.6, 3.6, 1.6], 'horns'],
   22: [0x9a7a4a, 0xd8b878, 0xb8844a, 0x6a4a28, 0xffd070, [3.6, 2.6, 0.8], 'hood'],
   23: [0x1a1a3a, 0x3a3a7a, 0x20206a, 0x0a0a2a, 0xffe0ff, [3.6, 2.8, 4.4], 'crown'],
+  25: [0x2a1a40, 0xd8b868, 0x3a2a6a, 0x180e38, 0xffe8a0, [3.4, 2.6, 4.2], 'halo'],
   24: [0x2a2c30, 0xaab0b8, 0x7a1a1a, 0x2a0a0a, 0xffffff, [3.4, 3.4, 4], 'spikes'],
 };
 /* Original character: "Vaelor, the Hollow King" — horned iron visor, violet cloak, obsidian armor */
