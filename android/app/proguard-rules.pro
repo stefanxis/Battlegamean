@@ -1,0 +1,1 @@
+-keepclassmembers class com.hollowking.cityfall.MainActivity$Bridge { @android.webkit.JavascriptInterface <methods>; }

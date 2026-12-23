@@ -74,6 +74,43 @@ body.touch #ptip{bottom:74px;font-size:13px}
 body.touch #slowmo{top:44px}
 body.touch #intro h1{font-size:34px}body.touch .sub{margin-bottom:14px;font-size:11px}
 .tip{display:none;color:#cfc6e6;font-size:14px;margin-top:16px;line-height:1.7}body.touch .tip{display:block}
+
+/* ===== mobile / small-screen layout ===== */
+body.touch #intro,body.touch #pause{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 76px max(12px,env(safe-area-inset-left))}
+body.touch #intro h1{font-size:30px;margin-top:4px}body.touch .sub{font-size:10px;letter-spacing:.3em;margin:2px 0 8px}
+body.touch .hs{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;width:100%;gap:8px;padding:4px 6px 10px;margin:0 0 6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+body.touch .hc{flex:0 0 128px;width:128px;padding:8px 6px;scroll-snap-align:center}
+body.touch .hc b{font-size:12px;letter-spacing:.1em}body.touch .hc small{font-size:10px;display:block;line-height:1.35;margin-top:3px}
+body.touch .qs{margin:0 0 6px;font-size:12px}body.touch .qb{padding:6px 14px;font-size:13px}
+body.touch #startBtn,body.touch #resume{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;padding:12px 36px;font-size:16px;white-space:nowrap}
+body.touch #pause h1{font-size:28px !important}body.touch #pause br{display:none}
+body.touch #bossMenu{justify-content:flex-start;overflow-y:auto;gap:8px;padding:max(8px,env(safe-area-inset-top)) 12px 12px}body.touch #bossMenu h2{font-size:14px;text-align:center}
+body.touch #bossList{gap:8px;max-width:100%}body.touch .bc{width:calc((100vw - 60px)/5);min-width:96px;padding:8px 4px}body.touch .bc .bi{font-size:24px}body.touch .bc b{font-size:11px;letter-spacing:.05em}body.touch .bc small{font-size:10px}
+body.touch #bossClose{padding:8px 18px;font-size:13px;letter-spacing:.05em}
+body.touch #toast{top:44px !important;font-size:15px !important;max-width:70vw;text-align:center}
+body.touch #end{gap:12px}body.touch #end button{padding:10px 26px;font-size:15px}
+body.touch #top{left:max(8px,env(safe-area-inset-left))}body.touch #mini{right:max(8px,env(safe-area-inset-right))}
+body.touch #dum{top:36px !important;font-size:11px !important}body.touch #dumBtn{top:32px !important;font-size:11px !important;left:calc(50% + 70px) !important}
+body.touch .slot{width:min(44px,8.2vw);height:min(50px,9.4vw)}
+@media (max-height:420px){
+  body.touch #joy{width:112px;height:112px;left:max(16px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom))}body.touch #knob{width:48px;height:48px;margin:-24px}
+  body.touch #bFire{width:78px;height:78px;font-size:32px;bottom:max(16px,env(safe-area-inset-bottom))}
+  body.touch #bUp{bottom:44px;width:46px;height:46px;font-size:20px}body.touch #bDown{bottom:96px;width:46px;height:46px;font-size:20px}
+  body.touch #bSlow{bottom:104px;width:46px;height:46px}
+  body.touch #powers{bottom:6px}body.touch #ptip{bottom:60px;font-size:12px}
+}
+@media (max-width:640px){body.touch .hc{flex-basis:112px;width:112px}body.touch #top{font-size:10px}}
+
+/* tidy right-hand button grid (no overlaps) */
+body.touch .tb{width:46px !important;height:46px !important;font-size:20px !important}
+body.touch #bFire{width:78px !important;height:78px !important;font-size:32px !important;right:max(20px,env(safe-area-inset-right)) !important;bottom:max(16px,env(safe-area-inset-bottom)) !important}
+body.touch #bUp{right:max(108px,calc(env(safe-area-inset-right) + 88px)) !important;bottom:16px !important}
+body.touch #bDown{right:max(108px,calc(env(safe-area-inset-right) + 88px)) !important;bottom:64px !important}
+body.touch #bSlow{right:max(20px,env(safe-area-inset-right)) !important;bottom:120px !important}
+body.touch #bHero{right:max(74px,calc(env(safe-area-inset-right) + 54px)) !important;bottom:120px !important}
+body.touch #bBoss{right:max(20px,env(safe-area-inset-right)) !important;bottom:174px !important}
+body.touch #bDum{right:max(74px,calc(env(safe-area-inset-right) + 54px)) !important;bottom:174px !important}
+body.touch #bTime{right:max(128px,calc(env(safe-area-inset-right) + 108px)) !important;bottom:174px !important}
 </style>
 </head>
 <body>
